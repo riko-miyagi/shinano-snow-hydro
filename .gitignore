@@ -1,0 +1,16 @@
+# Python environment and caches (rebuilt from requirements.txt)
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Built from the raw files by the scripts, so not stored
+data/processed/*
+!data/processed/.gitkeep
+
+# Editor and system files (the list of recommended VS Code extensions is kept)
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+desktop.ini

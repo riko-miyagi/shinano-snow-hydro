@@ -1,0 +1,4 @@
+{
+  // VS Code offers to install these when the folder is opened, for example on another computer.
+  "recommendations": ["ms-python.python", "ms-toolsai.jupyter"]
+}
