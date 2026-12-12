@@ -1,5 +1,6 @@
 # Python packages for this project, tested with Python 3.14.11. Setup steps are in README.md.
 pandas==3.1.2        # tables
+numpy==2.5.5         # arrays, used by the trend tests (pandas installs it too)
 duckdb==2.0.1        # SQL database in a single file
 matplotlib==3.11.2   # charts
 jupyterlab==4.6.7    # notebooks

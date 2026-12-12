@@ -1,0 +1,16 @@
+station_no,obsdl_code,name_en,in_basin,raw_file
+54920,a0529,Nagaoka,true,raw/jma/nagaoka_daily_1980_2026.csv
+54935,a0534,Koide,true,raw/jma/koide_daily_1980_2026.csv
+54945,a0537,Tokamachi,true,raw/jma/tokamachi_daily_1980_2026.csv
+54930,a0997,Sumon,true,raw/jma/sumon_daily_1980_2026.csv
+48910,a0395,Iiyama,true,raw/jma/iiyama_daily_1980_2026.csv
+54960,a0544,Yuzawa,true,raw/jma/yuzawa_daily_1980_2026.csv
+48925,s47610,Nagano,true,raw/jma/nagano_daily_1980_2026.csv
+54965,a0543,Tsunan,true,raw/jma/tsunan_daily_1980_2026.csv
+48900,a0393,Nozawa Onsen,true,raw/jma/nozawa_onsen_daily_1980_2026.csv
+48936,s47618,Matsumoto,true,raw/jma/matsumoto_daily_1980_2026.csv
+48905,a0394,Shinanomachi,true,raw/jma/shinanomachi_daily_1980_2026.csv
+48920,a0396,Hakuba,false,raw/jma/hakuba_daily_1980_2026.csv
+48930,a0399,Omachi,true,raw/jma/omachi_daily_1980_2026.csv
+48938,s47622,Karuizawa,true,raw/jma/karuizawa_daily_1980_2026.csv
+48935,a0992,Sugadaira,true,raw/jma/sugadaira_daily_1980_2026.csv
