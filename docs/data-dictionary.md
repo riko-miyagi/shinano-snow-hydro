@@ -71,15 +71,51 @@ One row per river gauge, from [`config/gauges.csv`](../config/gauges.csv).
 | `river_ja`, `river_en` | The river it measures. |
 | `raw_file` | The gauge's bulk download, as a path under `data/`. |
 
+## gauge_stations
+
+The weather stations in each gauge's catchment, from [`config/gauge_stations.csv`](../config/gauge_stations.csv). [data-sources.md](data-sources.md) explains the choice.
+
+| Column | Meaning |
+|---|---|
+| `gauge_id` | The gauge. |
+| `station_no` | A weather station in its catchment. |
+
 ## river_daily
 
-One row per gauge and day, for every year in the gauge's download (Horinouchi: 1960 to 2024). These are the values in the raw files, unchanged, except that rows for impossible dates such as 02/30 (in 1993–1997) are dropped.
+One row per gauge and day, for every year in the gauge's download: 1960 to 2024 at Horinouchi and Ojiya, 1981 to 2024 at Muikamachi, and 1993 to 1997 and 2002 to 2024 at Tategahana. These are the values in the raw files, unchanged, except that rows for impossible dates such as 02/30 (in 1993–1997) are dropped.
 
 | Column | Meaning |
 |---|---|
 | `gauge_id`, `date` | Gauge and day. |
 | `flow_m3s` | The day's mean flow, in m³/s. Empty when missing. |
 | `status` | MLIT's status code (属性): 0 valid, 1 missing, 2 estimated, 3 station closed, 8 water level affected by construction work. |
+
+## river_metrics
+
+One row per gauge, year and metric, from `river_daily`.
+
+| Column | Meaning |
+|---|---|
+| `year` | The calendar year. |
+| `metric` | See the list below. |
+| `value` | The metric for that year. |
+| `days_missing` | Days in the metric's months without a value. Estimated values count as values. |
+| `complete` | `true` when `days_missing` is 3 or fewer. Only complete years go into the trends and correlations. |
+
+The metrics:
+
+- `spring_flow_m3s`: the mean flow from March to May, over the days with a value, in m³/s.
+- `half_flow_day`: the day of the year by which half of the January to June flow has passed (1 is January 1, so 105 is April 15, or April 14 in a leap year). An earlier snowmelt makes it earlier. Missing days are filled in with a straight line between the days around them.
+
+## river_trends
+
+One row per gauge and metric, over every complete year in the gauge's record. There is no row when a gauge has fewer than 10 complete years. MLIT's files don't flag changes at a gauge, so nothing is left out for that.
+
+| Column | Meaning |
+|---|---|
+| `first_year`, `last_year`, `n_years` | The first and last years used, and how many. |
+| `median_value` | The median year. |
+| `slope_per_decade`, `slope_low`, `slope_high`, `mk_s`, `p_value` | As in `trends` below: Sen's slope per 10 years with its 95% confidence interval, and the Mann-Kendall S and p-value. |
 
 ## generation_monthly
 

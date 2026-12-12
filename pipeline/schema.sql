@@ -52,12 +52,44 @@ CREATE TABLE gauges (
     raw_file VARCHAR NOT NULL      -- the bulk download, as a path under data/
 );
 
+CREATE TABLE gauge_stations (  -- the weather stations in each gauge's catchment
+    gauge_id   VARCHAR NOT NULL REFERENCES gauges (gauge_id),
+    station_no INTEGER NOT NULL REFERENCES stations (station_no),
+    PRIMARY KEY (gauge_id, station_no)
+);
+
 CREATE TABLE river_daily (
     gauge_id VARCHAR NOT NULL REFERENCES gauges (gauge_id),
     date     DATE NOT NULL,
     flow_m3s DOUBLE,            -- the day's mean flow, m³/s; empty when missing
     status   TINYINT NOT NULL,  -- 属性: 0 valid, 1 missing, 2 estimated, 3 station closed, 8 water level affected by construction
     PRIMARY KEY (gauge_id, date)
+);
+
+CREATE TABLE river_metrics (
+    gauge_id     VARCHAR NOT NULL REFERENCES gauges (gauge_id),
+    year         SMALLINT NOT NULL,
+    metric       VARCHAR NOT NULL,   -- spring_flow_m3s: mean flow, March to May; half_flow_day: the day
+                                     -- of the year by which half of the January-June flow has passed
+    value        DOUBLE,
+    days_missing SMALLINT NOT NULL,  -- days in the metric's months without a value
+    complete     BOOLEAN NOT NULL,   -- true when days_missing is 3 or fewer
+    PRIMARY KEY (gauge_id, year, metric)
+);
+
+CREATE TABLE river_trends (
+    gauge_id         VARCHAR NOT NULL REFERENCES gauges (gauge_id),
+    metric           VARCHAR NOT NULL,
+    first_year       SMALLINT NOT NULL,
+    last_year        SMALLINT NOT NULL,
+    n_years          SMALLINT NOT NULL,  -- complete years used
+    median_value     DOUBLE NOT NULL,    -- the median year
+    slope_per_decade DOUBLE NOT NULL,    -- Sen's slope, in the metric's unit per 10 years
+    slope_low        DOUBLE NOT NULL,    -- 95% confidence interval of the slope
+    slope_high       DOUBLE NOT NULL,
+    mk_s             INTEGER NOT NULL,   -- Mann-Kendall S: pairs of years that rise minus pairs that fall
+    p_value          DOUBLE NOT NULL,    -- two-sided Mann-Kendall p-value
+    PRIMARY KEY (gauge_id, metric)
 );
 
 CREATE TABLE generation_monthly (

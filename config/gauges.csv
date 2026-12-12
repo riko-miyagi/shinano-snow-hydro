@@ -1,2 +1,5 @@
 gauge_id,name_ja,name_en,river_ja,river_en,raw_file
+304031284416100,立ヶ花,Tategahana,千曲川,Chikuma,raw/mlit/tategahana_daily_flow_1993_2024.zip
+304031284403150,六日町,Muikamachi,魚野川,Uono,raw/mlit/muikamachi_daily_flow_1981_2024.zip
 304031284403110,堀之内,Horinouchi,魚野川,Uono,raw/mlit/horinouchi_daily_flow_1960_2024.zip
+304031284403070,小千谷,Ojiya,信濃川,Shinano,raw/mlit/ojiya_daily_flow_1960_2024.zip

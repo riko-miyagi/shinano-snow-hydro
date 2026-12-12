@@ -98,7 +98,8 @@ Checked on 2026-12-11 for all 15 daily files (July 1980 to June 2026). `python b
 | 柏尾橋 Kashiobashi | 千曲川 Chikuma | 304031284416135 | 2011–24 |
 
 - **Not usable:** 上高地 Kamikochi (梓川 Azusa, 304031284417020) has no published daily flow.
-- **Diversions:** large hydropower intakes take water out of the main river, for example TEPCO's 西大滝 dam and JR East's 宮中 intake. So check where each main-river gauge sits before reading its flow as snowmelt.
+- **Diversions:** large hydropower intakes take water out of the main river, for example TEPCO's 西大滝 dam and JR East's 宮中 intake. So check where each main-river gauge sits before reading its flow as snowmelt. Not checked yet: whether 小千谷 Ojiya is above or below the point where JR East returns the water it takes at 宮中.
+- **Reservoirs:** above 立ヶ花 Tategahana, large dams on the upper Sai River, such as 奈川渡 Nagawado on the Azusa and 高瀬 Takase on the Takase River, store snowmelt and release it later. So Tategahana's spring flow is partly managed.
 
 ### How the daily flow files were downloaded
 
@@ -107,25 +108,40 @@ By hand, one gauge at a time, on the gauge's page:
 1. Set 検索方法 (search type) to 日流量年表.
 2. In the box データを一括でダウンロードする (download the data as a file), press ダウンロード.
 
-This gives a zip, `qd.zip`, with every year that has data. It's stored unchanged in `data/raw/mlit/`, renamed after the gauge, and `config/gauges.csv` lists the gauges in use.
+This gives a zip, `qd.zip`, with every year that has data. A browser names later downloads `qd (1).zip` and so on, and the station ID inside each zip says which gauge it is. Each is stored unchanged in `data/raw/mlit/`, renamed after the gauge, and `config/gauges.csv` lists the gauges in use.
 
-Downloaded so far: 堀之内 Horinouchi, 1960–2024, on 2026-12-12.
+Downloaded on 2026-12-12: 堀之内 Horinouchi (1960–2024), 小千谷 Ojiya (1960–2024), 六日町 Muikamachi (1981–2024) and 立ヶ花 Tategahana (1993–1997 and 2002–2024).
+
+### Weather stations for each gauge
+
+`config/gauge_stations.csv` lists the study stations in each gauge's catchment. The river analysis averages their winters.
+
+- 立ヶ花 Tategahana: the six Nagano stations upstream of it, on the Chikuma and Sai: Nagano, Matsumoto, Shinano-machi, Ōmachi, Karuizawa and Sugadaira.
+- 六日町 Muikamachi: Yuzawa, the only one upstream of it.
+- 堀之内 Horinouchi: the Uono valley's three, Koide, Sumon and Yuzawa.
+- 小千谷 Ojiya: every basin station except Nagaoka, which is downstream. That's 13 stations.
+
+Hakuba is outside the basin, so no gauge uses it. The lists come from the stations' positions on a map, not from catchment boundaries, so they're worth a second look.
 
 ### What's in the MLIT files
 
-Checked on 2026-12-12 for Horinouchi. `python build.py` checks most of this automatically.
+Checked on 2026-12-12 for all four gauges. `python build.py` checks most of this automatically.
 
 - **Format.**
   - The zip holds one zip per year, `<station ID>/qd/<year>.zip`, each with one CSV, `<year>.csv`, plus a legend, `凡例.txt`.
   - Each CSV is Shift_JIS (cp932) text with the header 日時,データ,属性, then one row per day: the date, the day's mean flow in m³/s and a status code (属性).
-- **Status codes**, from the legend: 0 valid, 1 missing, 2 estimated, 3 station closed, 8 water level affected by construction work.
-  - A missing day has an empty value. The legend says -9999, so that's read as missing too.
-  - Horinouchi has 51 missing days in 65 years, in 2004, 2006, 2010, 2021 and 2023. 2010 has the most, 25.
-  - Estimated values appear from 2014, on 2 to 96 days a year (96 in 2016). Only 18 of those 261 days fall in March to May, the melt season. They're kept with their code, so an analysis can use them or leave them out.
-- **Impossible dates in 1993–1997.** These years have 31 rows for every month, including dates such as 02/30 and 04/31.
-  - In 1993–1995 those rows are empty and marked missing. In 1996–1997 they hold values that don't fit the days around them, such as 1996/11/31 = 51.85 m³/s between 174.49 and 138.89.
+- **Status codes**, from the legend: 0 valid, 1 missing, 2 estimated, 3 station closed, 8 water level affected by construction work. Codes 3 and 8 don't occur in these four files.
+- **Missing days** have an empty value. The legend says -9999, so that's read as missing too.
+  - Horinouchi: 51 days in 65 years, in 2004, 2006, 2010, 2021 and 2023. 2010 has the most, 25.
+  - Ojiya: 12 days, in 2004 and 2006.
+  - Muikamachi: 313 days. 181 of them are January to June 1991. The rest are scattered over 1981–1984, 1990, 2004, 2006 and 2019–2024, with 30 in 2023.
+  - Tategahana: 5 days, in 2010 and 2015. MLIT has no data at all for 1998–2001, so those years aren't in the file.
+  - With up to 3 missing days allowed, these years don't count: Horinouchi 2021 and 2023; Muikamachi 1991 and 2021–2023 (and 1983 and 2006 for the melt's timing); Ojiya 2006 for the melt's timing.
+- **Estimated values** appear from 2013 or 2014 at the three Niigata gauges and from 2008 at Tategahana: 147 to 365 days per gauge (Horinouchi 261, Ojiya 365, Muikamachi 147, Tategahana 155). Only 7 to 18 per gauge fall in March to May, the melt season. They're kept with their code, and the analysis counts them as values.
+- **Impossible dates in 1993–1997** at Horinouchi, Ojiya and Tategahana, but not Muikamachi. These years have 31 rows for every month, including dates such as 02/30 and 04/31.
+  - In 1993–1995 those rows are empty and marked missing. In 1996–1997 they hold values, some of which don't fit the days around them, such as 1996/11/31 = 51.85 m³/s at Horinouchi, between 174.49 and 138.89.
   - The reader drops those rows, and treats any other date it can't read as an error.
-  - The real dates in those years aren't shifted. In every year from 1981 to 2024, 1996 and 1997 included, the flow rises on the same day as heavy rain at JMA's Koide station, in the same valley.
+  - The real dates in those years aren't shifted. In every year with data, 1996 and 1997 included, each gauge's flow rises on the same day as heavy rain at a JMA station in its valley, or the day after: Koide for Horinouchi, Tōkamachi for Ojiya and Nagano for Tategahana.
 
 ## 3. Hydropower: Agency for Natural Resources and Energy, 電力調査統計
 
@@ -142,7 +158,7 @@ Checked on 2026-12-12 for Horinouchi. `python build.py` checks most of this auto
   - Each prefecture's sources add up to its total, and the new-energy parts to their subtotal. They do, within 2 MWh.
   - The prefectures add up to the national total, within 0.1% of it or 50 MWh, whichever is larger. From June 2022 they match exactly. Before that they usually differ by under 15 MWh, from rounding each value to 1 MWh. The largest gaps, in December 2018, are 472 MWh for the total and 0.07% for waste, which look like small revisions.
   - A few single values are negative, which is real. Batteries can charge more than they discharge in a month (Shiga, August 2026). Plants can use more electricity than they generate, probably while shut down: hydro in Chiba (−1 MWh, November 2016), geothermal in Fukushima (2017) and Hokkaido (2019), waste in Aichi (2020) and biomass in Saitama (2026). No prefecture's total is negative.
-- **Hydro includes pumped storage.** Hyogo has large pumped-storage plants and little river hydro, yet it shows 82–134 GWh of hydro every month from April to August 2026. The government's own summaries also label hydro 水力（揚水含む）. Pumped storage varies less with the seasons than snowmelt, so spring hydro will be measured as the amount above a baseline. Table 1-(1) splits hydro capacity into 一般 (ordinary) and 揚水式 (pumped storage).
+- **Hydro includes pumped storage.** Hyogo has large pumped-storage plants and little river hydro, yet it shows 82–134 GWh of hydro every month from April to August 2026. The government's own summaries also label hydro 水力（揚水含む）. Pumped storage varies less with the seasons than snowmelt. A steady amount of it doesn't change a correlation with snow or river flow, but changes in how it's run from year to year make spring hydro noisier. Table 1-(1) splits hydro capacity into 一般 (ordinary) and 揚水式 (pumped storage).
 - **Older series, fiscal 2004–2015:** on [e-Stat](https://www.e-stat.go.jp/stat-search/files?toukei=00551120), statistics code 00551120.
   - It's monthly, by power company rather than by prefecture.
   - Table 2-(5) 発受電実績（一般電気事業者） splits hydro into 自流式 (run-of-river), 貯水池式 (reservoir) and 揚水式 (pumped storage).

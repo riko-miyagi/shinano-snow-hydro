@@ -2,15 +2,15 @@
 
 Does winter snow in Japan's Shinano River basin (Nagano and Niigata) predict how much water its rivers carry in spring, and how much hydropower the region generates?
 
-**Status:** stage 1 (snow) is built, December 2026. For stages 2 and 3, the first river-flow data and all the generation data are loaded and checked. Their analysis is next.
+**Status:** all three stages have results, December 2026. Stage 3 rests on only 10 springs of generation data, so it's a first look.
 
 <!-- Write in your own words: why this question, and the decisions you make along the way. -->
 
 ## Plan
 
 1. **Snow.** Trends at 14 Japan Meteorological Agency (JMA) stations in the basin, from 23 m to 1,253 m above sea level, plus Hakuba just outside it. Done: see below.
-2. **River flow.** Does winter snow predict spring flow, and is the melt arriving earlier? Daily flow from Japan's Ministry of Land, Infrastructure, Transport and Tourism (MLIT), 1960–2024 at the longest-running gauges.
-3. **Hydropower.** Spring hydro generation in Nagano and Niigata against that winter's snow, using monthly generation by prefecture from the Agency for Natural Resources and Energy.
+2. **River flow.** Does winter snow predict spring flow, and is the melt arriving earlier? Daily flow at four gauges of Japan's Ministry of Land, Infrastructure, Transport and Tourism (MLIT), from 1960 at the longest-running. Done: see below.
+3. **Hydropower.** Spring hydro generation in Nagano and Niigata against that winter's snow and that spring's river flow, using monthly generation by prefecture from the Agency for Natural Resources and Energy, from April 2016. Done: see below.
 
 ## Stage 1: snow, winters 1989–2025
 
@@ -28,6 +28,34 @@ At the basin's 14 stations, from December to March:
 
 The details, every winter at every station and the tables behind the charts are in [notebooks/02_snow_trends.ipynb](notebooks/02_snow_trends.ipynb). [notebooks/01_explore_data.ipynb](notebooks/01_explore_data.ipynb) is the first exploration, with three stations.
 
+## Stage 2: river flow, 1960–2024
+
+![Deepest snow and the spring flow after it, at four gauges](figures/snow_and_spring_flow.png)
+
+<!-- Write in your own words: what you take from this. -->
+
+At four gauges, from Tategahana on the Nagano side to Ojiya on the main river in Niigata:
+
+- In Niigata, a winter's deepest snow predicts the next spring's river flow (March to May). At Horinouchi on the Uono River, r = 0.90 over 34 springs. It's 0.79 at Muikamachi, upstream, and 0.68 at Ojiya. The deepest snow predicts better than total snowfall, precipitation or temperature.
+- At Tategahana it doesn't (r = 0.10). Its weather stations sit far below the mountains that feed it, and large dams upstream store the melt.
+- The melt is coming earlier at the Niigata gauges. The day by which half of the January to June flow has passed, in mid-April in a median year, moves 1.0 to 1.7 days earlier per decade. Only Ojiya's change is clear at p < 0.05, over 1960–2024 and from 1981.
+- Spring flow has no steady trend. Horinouchi's fell 2.7% per decade over 1960–2024 (p = 0.046), but not from 1981 on. Since 1989, total snowfall in the Uono valley has fallen but the deepest snow hasn't, and spring flow follows the deepest snow.
+
+![The melt's midpoint each year at four gauges](figures/melt_timing.png)
+
+## Stage 3: hydropower, springs 2017–2026
+
+![Spring hydro generation against snow and river flow](figures/spring_hydro.png)
+
+<!-- Write in your own words: what you take from this. -->
+
+- Niigata's spring hydro generation rises with the deepest snow of the winter before: r = 0.72 over 10 springs (p = 0.02).
+- Nagano's follows its river instead: r = 0.80 with Tategahana's spring flow over 8 springs (p = 0.02), but −0.13 with its snow.
+- Month by month, hydro generation rises and falls with the river, even compared with the same month in other years: r = 0.61 in Niigata (against Horinouchi) and 0.52 in Nagano (against Tategahana).
+- Generation by prefecture starts in April 2016, so there are only 10 springs, and hydro includes pumped storage. Treat this stage as a first look.
+
+The details and the tables behind the charts are in [notebooks/03_rivers_and_hydropower.ipynb](notebooks/03_rivers_and_hydropower.ipynb).
+
 ## How it works
 
 ```
@@ -43,16 +71,16 @@ python -m unittest     # run the tests
 4. It checks each energy agency workbook: all 47 prefectures every month, sources that add up to each total, and prefectures that add up to the national total, allowing for rounding.
 5. If anything fails, it stops and says why. Otherwise it writes `data/processed/snow_hydro.duckdb`.
 
-The database's tables are described in [docs/data-dictionary.md](docs/data-dictionary.md), and its schema is in [pipeline/schema.sql](pipeline/schema.sql). The notebooks only read the database.
+The database's tables are described in [docs/data-dictionary.md](docs/data-dictionary.md), and its schema is in [pipeline/schema.sql](pipeline/schema.sql). The notebooks only read the database. Notebook 03 also uses the pipeline's own, tested functions for its statistics.
 
 | Folder | What's in it |
 |---|---|
 | `data/raw/` | Downloaded files, unchanged, each listed in `data/manifest.csv` |
-| `config/` | The weather stations and river gauges used, and station changes that JMA's data doesn't flag |
-| `pipeline/` | Reading the files, data checks, winter metrics and trend tests |
+| `config/` | The weather stations and river gauges used, the stations in each gauge's catchment, and station changes that JMA's data doesn't flag |
+| `pipeline/` | Reading the files, data checks, winter and river metrics, trend tests and the snow-to-flow comparison |
 | `tests/` | Unit tests for the pipeline |
-| `notebooks/` | Exploration (01) and results (02) |
-| `figures/` | Charts saved by notebook 02 |
+| `notebooks/` | Exploration (01), snow results (02), and river and hydropower results (03) |
+| `figures/` | Charts saved by notebooks 02 and 03 |
 | `docs/` | Data sources, download settings and the data dictionary |
 
 ## Data

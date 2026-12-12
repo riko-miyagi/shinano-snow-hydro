@@ -9,7 +9,7 @@ from pathlib import Path
 import duckdb
 import pandas as pd
 
-from pipeline import checks, enecho, jma, mlit, seasons, trends
+from pipeline import checks, enecho, jma, mlit, rivers, seasons, trends
 
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data"
@@ -24,7 +24,7 @@ COMMON_SEASONS = (1989, 2025)  # Tsunan, the newest station, starts in the 1989 
 def main() -> int:
     problems = checks.check_manifest(DATA)
     stations, daily, jma_problems = read_weather()
-    gauges, flow, flow_problems = read_flow()
+    gauges, gauge_stations, flow, flow_problems = read_flow()
     generation, generation_problems = read_generation()
     problems += jma_problems + flow_problems + generation_problems
     if problems:
@@ -37,8 +37,10 @@ def main() -> int:
         trends.trend_table(metrics, *ALL_SEASONS, station_changes).assign(period="all"),
         trends.trend_table(metrics, *COMMON_SEASONS, station_changes).assign(period="common"),
     ])
+    river = rivers.river_metrics(flow)
     tables = {"stations": stations, "station_changes": station_changes, "jma_daily": daily,
-              "season_metrics": metrics, "trends": trend, "gauges": gauges, "river_daily": flow,
+              "season_metrics": metrics, "trends": trend, "gauges": gauges, "gauge_stations": gauge_stations,
+              "river_daily": flow, "river_metrics": river, "river_trends": trends.river_trend_table(river),
               "generation_monthly": generation}
     write_database(tables)
 
@@ -59,15 +61,18 @@ def read_weather() -> tuple[pd.DataFrame, pd.DataFrame, list[str]]:
     return stations, pd.concat(days, ignore_index=True), problems
 
 
-def read_flow() -> tuple[pd.DataFrame, pd.DataFrame, list[str]]:
-    """The river gauges and their daily MLIT flows, with any problems found."""
+def read_flow() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, list[str]]:
+    """The river gauges, the weather stations in each gauge's catchment, and the gauges'
+    daily MLIT flows, with any problems found."""
     gauges = pd.read_csv(ROOT / "config" / "gauges.csv", dtype={"gauge_id": str})
+    gauge_stations = pd.read_csv(ROOT / "config" / "gauge_stations.csv", dtype={"gauge_id": str})
     days, problems = [], []
     for gauge in gauges.itertuples():
         gauge_id, daily = mlit.read_daily_flow(DATA / gauge.raw_file)
         problems += checks.check_flow(gauge, gauge_id, daily)
         days.append(daily.assign(gauge_id=gauge.gauge_id))
-    return gauges, pd.concat(days, ignore_index=True), problems
+    # The station column only makes the config file easier to read; the stations table has the names.
+    return gauges, gauge_stations[["gauge_id", "station_no"]], pd.concat(days, ignore_index=True), problems
 
 
 def read_generation() -> tuple[pd.DataFrame, list[str]]:

@@ -1,15 +1,15 @@
-"""Trends in each station's winters.
+"""Trends in each station's winters and each river gauge's years.
 
 - The Mann-Kendall test asks whether a series tends to go up or down over time.
-- Sen's slope says how fast: the median of the slopes between every pair of winters.
+- Sen's slope says how fast: the median of the slopes between every pair of years.
 
-Both use ranks and medians, so a few extreme winters can't drive the result. The formulas
+Both use ranks and medians, so a few extreme years can't drive the result. The formulas
 follow Gilbert (1987), Statistical Methods for Environmental Pollution Monitoring,
 chapters 16 and 17, including the correction for tied values.
 
 No trend is computed across a station change, because the values before and after aren't
 comparable. A change is either a change in JMA's homogeneity number, or a change listed in
-config/station_changes.csv that JMA didn't flag.
+config/station_changes.csv that JMA didn't flag. MLIT's files don't flag changes at a gauge.
 """
 import math
 
@@ -43,6 +43,17 @@ def sens_slope(x, y, var_s: float) -> tuple[float, float, float]:
     return float(np.median(slopes)), float(slopes[max(lower, 1) - 1]), float(slopes[min(upper, n) - 1])
 
 
+def trend(x, y) -> dict:
+    """Sen's slope per decade with its 95% confidence interval, and the Mann-Kendall S and p-value.
+    The years (x) can come in any order: they're sorted first, since Mann-Kendall needs time order."""
+    order = np.argsort(np.asarray(x, dtype=float), kind="stable")
+    x, y = np.asarray(x, dtype=float)[order], np.asarray(y, dtype=float)[order]
+    s, var_s, p = mann_kendall(y)
+    slope, lower, upper = sens_slope(x, y, var_s)
+    return {"slope_per_decade": 10 * slope, "slope_low": 10 * lower, "slope_high": 10 * upper,
+            "mk_s": s, "p_value": p}
+
+
 def trend_table(metrics: pd.DataFrame, first: int, last: int, station_changes: pd.DataFrame) -> pd.DataFrame:
     """One row per station and metric, from the complete seasons between first and last:
     Sen's slope per decade with its 95% interval, the Mann-Kendall S and p-value, and the
@@ -56,13 +67,26 @@ def trend_table(metrics: pd.DataFrame, first: int, last: int, station_changes: p
         if (len(g) < MIN_SEASONS or g["homogeneity"].nunique() > 1
                 or listed.between(*span, inclusive="right").any()):
             continue
-        s, var_s, p = mann_kendall(g["value"])
-        slope, lower, upper = sens_slope(g["season"], g["value"], var_s)
         rows.append({
             "station_no": station_no, "metric": metric,
             "first_season": int(g["season"].min()), "last_season": int(g["season"].max()),
             "n_seasons": len(g), "median_value": float(g["value"].median()),
-            "slope_per_decade": 10 * slope, "slope_low": 10 * lower, "slope_high": 10 * upper,
-            "mk_s": s, "p_value": p,
+            **trend(g["season"], g["value"]),
+        })
+    return pd.DataFrame(rows)
+
+
+def river_trend_table(metrics: pd.DataFrame) -> pd.DataFrame:
+    """One row per gauge and metric, from every complete year in the gauge's record: the same
+    statistics as trend_table. There is no row when there are fewer than MIN_SEASONS complete years."""
+    rows = []
+    for (gauge_id, metric), g in metrics[metrics["complete"]].groupby(["gauge_id", "metric"]):
+        if len(g) < MIN_SEASONS:
+            continue
+        rows.append({
+            "gauge_id": gauge_id, "metric": metric,
+            "first_year": int(g["year"].min()), "last_year": int(g["year"].max()),
+            "n_years": len(g), "median_value": float(g["value"].median()),
+            **trend(g["year"], g["value"]),
         })
     return pd.DataFrame(rows)

@@ -11,7 +11,7 @@ import numpy as np
 import openpyxl
 import pandas as pd
 
-from pipeline import checks, enecho, jma, mlit, seasons, trends
+from pipeline import checks, compare, enecho, jma, mlit, rivers, seasons, trends
 
 
 def read_text_as_jma_file(text: str):
@@ -243,6 +243,12 @@ class TrendTests(unittest.TestCase):
         self.assertLess(p, 1e-6)
         self.assertEqual(trends.sens_slope(x, 3 * x + 1, var_s), (3.0, 3.0, 3.0))
 
+    def test_years_in_any_order(self):
+        years = np.arange(2000, 2015)
+        values = np.random.default_rng(3).normal(size=15) + 0.2 * np.arange(15)
+        shuffled = np.random.default_rng(4).permutation(15)
+        self.assertEqual(trends.trend(years, values), trends.trend(years[shuffled], values[shuffled]))
+
     def test_flat_series_has_no_trend(self):
         s, var_s, p = trends.mann_kendall([5.0] * 12)
         self.assertEqual((s, p), (0, 1.0))
@@ -263,6 +269,84 @@ class TrendTests(unittest.TestCase):
         listed = pd.DataFrame({"station_no": [1], "first_day": pd.to_datetime(["2008-03-26"])})
         self.assertEqual(len(trends.trend_table(self.metrics(), 1990, 2009, listed)), 0)
         self.assertEqual(len(trends.trend_table(self.metrics(), 1990, 2006, listed)), 1)  # ends before it
+
+    def test_river_trends_use_complete_years(self):
+        metrics = pd.DataFrame({"gauge_id": "g", "year": range(2000, 2012), "metric": "half_flow_day",
+                                "value": 120.0 - 0.5 * np.arange(12), "complete": True})
+        row = trends.river_trend_table(metrics).iloc[0]
+        self.assertAlmostEqual(row["slope_per_decade"], -5.0)  # half a day earlier each year
+        self.assertEqual((row["first_year"], row["last_year"], row["n_years"]), (2000, 2011, 12))
+        metrics.loc[:2, "complete"] = False  # 9 complete years left: too few
+        self.assertEqual(len(trends.river_trend_table(metrics)), 0)
+
+
+class RiverMetricTests(unittest.TestCase):
+    def year_of_flow(self) -> pd.DataFrame:
+        """One gauge, 2001, with the same flow every day."""
+        return pd.DataFrame({"gauge_id": "g", "date": pd.date_range("2001-01-01", "2001-12-31"), "flow_m3s": 10.0})
+
+    def metric(self, daily: pd.DataFrame, name: str) -> pd.Series:
+        m = rivers.river_metrics(daily)
+        return m[m["metric"] == name].iloc[0]
+
+    def test_steady_flow(self):
+        # January to June has 181 days, so half the flow has passed after 90.5 days: on day 91, April 1.
+        self.assertEqual(self.metric(self.year_of_flow(), "half_flow_day")["value"], 91)
+        self.assertEqual(self.metric(self.year_of_flow(), "spring_flow_m3s")["value"], 10.0)
+
+    def test_a_spring_flood_moves_the_half_flow_day(self):
+        daily = self.year_of_flow()
+        daily.loc[daily["date"].dt.month == 5, "flow_m3s"] = 100.0  # a big May
+        self.assertGreater(self.metric(daily, "half_flow_day")["value"], 121)  # after May 1
+        self.assertAlmostEqual(self.metric(daily, "spring_flow_m3s")["value"], (31 * 10 + 30 * 10 + 31 * 100) / 92)
+
+    def test_missing_days(self):
+        daily = self.year_of_flow()
+        daily.loc[daily["date"].between("2001-04-10", "2001-04-12"), "flow_m3s"] = np.nan  # 3 days: still complete
+        row = self.metric(daily, "half_flow_day")
+        self.assertEqual((row["value"], row["days_missing"], row["complete"]), (91, 3, True))
+        daily.loc[daily["date"] == "2001-04-13", "flow_m3s"] = np.nan  # a fourth day
+        self.assertFalse(self.metric(daily, "spring_flow_m3s")["complete"])
+
+
+class CompareTests(unittest.TestCase):
+    def metrics(self) -> pd.DataFrame:
+        """Two stations' snowfall over four winters. Station 2 gets a tenth of station 1's snow."""
+        values = [100.0, 120.0, 80.0, 100.0]
+        return pd.DataFrame({
+            "station_no": [1] * 4 + [2] * 4, "season": list(range(2000, 2004)) * 2, "metric": "snowfall_cm",
+            "value": values + [v / 10 for v in values], "complete": True, "homogeneity": 1,
+        })
+
+    def test_snow_index_is_a_percentage_of_each_stations_median(self):
+        groups = pd.DataFrame({"group": "basin", "station_no": [1, 2]})
+        none = pd.DataFrame({"station_no": []})
+        index = compare.snow_index(self.metrics(), groups, "snowfall_cm", none).set_index("season")
+        self.assertEqual(index["value"].round(6).tolist(), [100.0, 120.0, 80.0, 100.0])
+        self.assertEqual(index["stations"].tolist(), [2, 2, 2, 2])
+
+    def test_snow_index_leaves_out_changed_stations_and_thin_winters(self):
+        metrics = self.metrics()
+        metrics.loc[metrics["station_no"] == 2, "homogeneity"] = [1, 1, 2, 2]  # station 2 changed
+        groups = pd.DataFrame({"group": "basin", "station_no": [1, 2]})
+        index = compare.snow_index(metrics, groups, "snowfall_cm", pd.DataFrame({"station_no": []}))
+        self.assertEqual(index["stations"].tolist(), [1, 1, 1, 1])  # station 1 alone
+        metrics = self.metrics()
+        metrics.loc[(metrics["station_no"] == 2) & (metrics["season"] == 2001), "complete"] = False
+        groups = pd.DataFrame({"group": "basin", "station_no": [1, 2, 3]})  # station 3 has no data at all
+        index = compare.snow_index(metrics, groups, "snowfall_cm", pd.DataFrame({"station_no": []}))
+        self.assertEqual(index["season"].tolist(), [2000, 2001, 2002, 2003])  # station 3 isn't counted
+
+    def test_correlation(self):
+        x = np.arange(20.0)
+        r, p = compare.correlation(x, 2 * x + 1, shuffles=2000)
+        self.assertAlmostEqual(r, 1.0)
+        self.assertLess(p, 0.001)
+        noise = np.random.default_rng(5).normal(size=20)
+        _, p = compare.correlation(x, noise, shuffles=2000)
+        self.assertGreater(p, 0.05)
+        # The same pairs in another order give exactly the same answer.
+        self.assertEqual(compare.correlation(x, noise), compare.correlation(x[::-1], noise[::-1]))
 
 
 if __name__ == "__main__":
