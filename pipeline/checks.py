@@ -20,6 +20,17 @@ RANGES = {
     "snow_depth_cm": (0, 800),
 }
 
+# The energy agency rounds every value to 1 MWh, so a sum of rounded values can be a few MWh off.
+# Until May 2022 the printed national totals can also differ from the sum of the prefectures by
+# more than rounding explains: in December 2018 by 472 MWh for the total and 0.07% for waste, and
+# in January 2022 by 29 MWh (0.2%) for the small "other". A reading error would be far larger.
+ROUNDING_MWH = 5
+NATIONAL_SHARE, NATIONAL_MIN_MWH = 0.001, 50  # 0.1% of the national total, or 50 MWh if that's more
+
+# MLIT river flow: status codes (属性) and generous limits for a daily mean flow, in m³/s
+FLOW_STATUS_CODES = [0, 1, 2, 3, 8]
+FLOW_RANGE = (0, 20_000)
+
 
 def check_manifest(data_dir: Path) -> list[str]:
     """Every raw file is listed in data/manifest.csv, with the same size and checksum.
@@ -78,31 +89,57 @@ def check_daily(station, name_in_file: str, daily: pd.DataFrame, first_day: str,
     return problems
 
 
+def check_flow(gauge, gauge_id_in_file: str, daily: pd.DataFrame) -> list[str]:
+    """One gauge's daily flows: the right station, every day of each year exactly once, known
+    status codes, an empty value exactly on the days marked missing, and plausible values.
+    Whole years can be absent, since some gauges have gaps of several years."""
+    where = gauge.raw_file
+    problems = []
+    if gauge_id_in_file != gauge.gauge_id:
+        problems.append(f"{where}: the file is for station {gauge_id_in_file}, expected {gauge.gauge_id}")
+    for year, dates in daily.groupby(daily["date"].dt.year)["date"]:
+        if not (dates.is_unique and len(dates) == len(pd.date_range(f"{year}-01-01", f"{year}-12-31"))):
+            problems.append(f"{where}: {year} doesn't have every day exactly once")
+    unknown = (~daily["status"].isin(FLOW_STATUS_CODES)).sum()
+    if unknown:
+        problems.append(f"{where}: {unknown} days with an unknown status code")
+    disagree = (daily["flow_m3s"].isna() != (daily["status"] == 1)).sum()
+    if disagree:
+        problems.append(f"{where}: {disagree} days where the flow is empty but not marked missing, or the other way round")
+    low, high = FLOW_RANGE
+    outside = (~daily["flow_m3s"].dropna().between(low, high)).sum()
+    if outside:
+        problems.append(f"{where}: {outside} flows outside {low} to {high:,} m³/s")
+    return problems
+
+
 def check_generation(where: str, prefectures: pd.DataFrame, totals: pd.DataFrame) -> list[str]:
-    """One energy agency workbook: 47 prefectures each month, no empty values, no negative hydro
-    or totals, sources that add up to each total, and prefectures that add up to the national
-    total. Other sources can be negative: a battery that charges more than it discharges in a
-    month, for example."""
+    """One energy agency workbook: 47 prefectures each month, no empty values, no negative
+    totals, sources that add up to each total, and prefectures that add up to the national
+    total, allowing for rounding (see ROUNDING_MWH). A single source can be negative in a month:
+    a battery that charges more than it discharges, or plants that use more electricity than
+    they generate, perhaps while shut down (hydro in Chiba, -1 MWh in November 2016)."""
     problems = []
     counts = prefectures.groupby(["month", "source"])["prefecture"].nunique()
     if (counts != 47).any():
         problems.append(f"{where}: a month doesn't have exactly 47 prefectures")
     if prefectures["mwh"].isna().any():
         problems.append(f"{where}: empty values")
-    if (prefectures.loc[prefectures["source"].isin(["hydro", "total"]), "mwh"] < 0).any():
-        problems.append(f"{where}: negative hydro or total generation")
+    if (prefectures.loc[prefectures["source"] == "total", "mwh"] < 0).any():
+        problems.append(f"{where}: negative total generation")
 
     wide = prefectures.pivot_table(index=["month", "prefecture"], columns="source", values="mwh")
     wide = wide.reindex(columns=sorted(set(wide.columns) | {"battery"}), fill_value=0)  # older years may lack batteries
     parts = wide[["hydro", "thermal", "nuclear", "new_energy_total", "other"]].sum(axis=1)
-    if ((wide["total"] - parts).abs() > 1).any():
+    if ((wide["total"] - parts).abs() > ROUNDING_MWH).any():
         problems.append(f"{where}: sources don't add up to the total for some prefectures")
     new_energy = wide[["wind", "solar", "geothermal", "battery"]].sum(axis=1)
-    if ((wide["new_energy_total"] - new_energy).abs() > 1).any():
+    if ((wide["new_energy_total"] - new_energy).abs() > ROUNDING_MWH).any():
         problems.append(f"{where}: new-energy sources don't add up to their subtotal for some prefectures")
 
-    added = prefectures.groupby(["month", "source"])["mwh"].sum()
-    gap = (added - totals.set_index(["month", "source"])["mwh"]).abs()  # empty where a row is missing
-    if gap.isna().any() or (gap > 1).any():
+    national = totals.set_index(["month", "source"])["mwh"]
+    gap = (prefectures.groupby(["month", "source"])["mwh"].sum() - national).abs()  # empty where a row is missing
+    allowed = (NATIONAL_SHARE * national.abs()).clip(lower=NATIONAL_MIN_MWH).reindex(gap.index)
+    if gap.isna().any() or (gap > allowed).any():
         problems.append(f"{where}: prefectures don't add up to the national total")
     return problems

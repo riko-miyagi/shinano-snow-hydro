@@ -2,7 +2,7 @@
 
 Does winter snow in Japan's Shinano River basin (Nagano and Niigata) predict how much water its rivers carry in spring, and how much hydropower the region generates?
 
-**Status:** stage 1 (snow) is built, December 2026. Stages 2 and 3 are next.
+**Status:** stage 1 (snow) is built, December 2026. For stages 2 and 3, the first river-flow data and all the generation data are loaded and checked. Their analysis is next.
 
 <!-- Write in your own words: why this question, and the decisions you make along the way. -->
 
@@ -39,15 +39,16 @@ python -m unittest     # run the tests
 
 1. It checks each file's size and SHA-256 checksum against `data/manifest.csv`.
 2. It checks each JMA file for the right station, every day exactly once, known quality codes and plausible values.
-3. It checks each energy agency workbook: all 47 prefectures every month, sources that add up to each total, and prefectures that add up to the national total.
-4. If anything fails, it stops and says why. Otherwise it writes `data/processed/snow_hydro.duckdb`.
+3. It checks each MLIT river file for the right gauge, every day of each year exactly once, known status codes and plausible flows.
+4. It checks each energy agency workbook: all 47 prefectures every month, sources that add up to each total, and prefectures that add up to the national total, allowing for rounding.
+5. If anything fails, it stops and says why. Otherwise it writes `data/processed/snow_hydro.duckdb`.
 
 The database's tables are described in [docs/data-dictionary.md](docs/data-dictionary.md), and its schema is in [pipeline/schema.sql](pipeline/schema.sql). The notebooks only read the database.
 
 | Folder | What's in it |
 |---|---|
 | `data/raw/` | Downloaded files, unchanged, each listed in `data/manifest.csv` |
-| `config/` | The study stations, and station changes that JMA's data doesn't flag |
+| `config/` | The weather stations and river gauges used, and station changes that JMA's data doesn't flag |
 | `pipeline/` | Reading the files, data checks, winter metrics and trend tests |
 | `tests/` | Unit tests for the pipeline |
 | `notebooks/` | Exploration (01) and results (02) |

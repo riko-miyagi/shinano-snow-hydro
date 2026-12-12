@@ -1,12 +1,12 @@
 # Data sources
 
-What each source offers, how far back it goes, and how to download it. Checked on 2026-12-11.
+What each source offers, how far back it goes, and how to download it. Checked on 2026-12-11 and 2026-12-12.
 
 Raw files are stored unchanged in `data/raw/`. `data/manifest.csv` records each file's source, download date, size and checksum, and `python build.py` checks every file against it before using it. For JMA's daily files, the download date is the one on the file's first line, which is in Japan time.
 
 How the files are downloaded:
 
-- **MLIT river database:** by hand. The site asks users not to download large amounts or automate retrieval.
+- **MLIT river database:** by hand, one gauge at a time, with the gauge page's own download button. The site asks users not to download large amounts or automate retrieval.
 - **Energy agency:** by hand in a browser. The site blocks automated access.
 - **JMA:** the page asks users to avoid excessive automated access, and it limits how much data one download can contain. The three files from notebook 01 were downloaded by hand. The other twelve were downloaded on 2026-12-11 by sending the page's own request, one station at a time and 25 seconds apart (details below).
 
@@ -81,7 +81,7 @@ Checked on 2026-12-11 for all 15 daily files (July 1980 to June 2026). `python b
 
 ## 2. River flow: MLIT Water Information System (水文水質データベース)
 
-- **Site:** [www1.river.go.jp](https://www1.river.go.jp/). Search for a gauge, open it, and choose 日流量年表 (daily flow by year). A green dot marks each year that has data.
+- **Site:** [www1.river.go.jp](https://www1.river.go.jp/). Each gauge has a page, `https://www1.river.go.jp/search/obs?id=<station ID>&komoku_code=02`. With 日流量年表 (daily flow by year) chosen, a green dot marks each year that has data.
 - **Gauges:** 77 measure discharge in the Shinano system. These look most useful. Years with daily flow as of 2026-12-11; 2025 and 2026 are not finalized yet.
 
 | Gauge | River | Station ID | Daily flow |
@@ -100,19 +100,48 @@ Checked on 2026-12-11 for all 15 daily files (July 1980 to June 2026). `python b
 - **Not usable:** 上高地 Kamikochi (梓川 Azusa, 304031284417020) has no published daily flow.
 - **Diversions:** large hydropower intakes take water out of the main river, for example TEPCO's 西大滝 dam and JR East's 宮中 intake. So check where each main-river gauge sits before reading its flow as snowmelt.
 
+### How the daily flow files were downloaded
+
+By hand, one gauge at a time, on the gauge's page:
+
+1. Set 検索方法 (search type) to 日流量年表.
+2. In the box データを一括でダウンロードする (download the data as a file), press ダウンロード.
+
+This gives a zip, `qd.zip`, with every year that has data. It's stored unchanged in `data/raw/mlit/`, renamed after the gauge, and `config/gauges.csv` lists the gauges in use.
+
+Downloaded so far: 堀之内 Horinouchi, 1960–2024, on 2026-12-12.
+
+### What's in the MLIT files
+
+Checked on 2026-12-12 for Horinouchi. `python build.py` checks most of this automatically.
+
+- **Format.**
+  - The zip holds one zip per year, `<station ID>/qd/<year>.zip`, each with one CSV, `<year>.csv`, plus a legend, `凡例.txt`.
+  - Each CSV is Shift_JIS (cp932) text with the header 日時,データ,属性, then one row per day: the date, the day's mean flow in m³/s and a status code (属性).
+- **Status codes**, from the legend: 0 valid, 1 missing, 2 estimated, 3 station closed, 8 water level affected by construction work.
+  - A missing day has an empty value. The legend says -9999, so that's read as missing too.
+  - Horinouchi has 51 missing days in 65 years, in 2004, 2006, 2010, 2021 and 2023. 2010 has the most, 25.
+  - Estimated values appear from 2014, on 2 to 96 days a year (96 in 2016). Only 18 of those 261 days fall in March to May, the melt season. They're kept with their code, so an analysis can use them or leave them out.
+- **Impossible dates in 1993–1997.** These years have 31 rows for every month, including dates such as 02/30 and 04/31.
+  - In 1993–1995 those rows are empty and marked missing. In 1996–1997 they hold values that don't fit the days around them, such as 1996/11/31 = 51.85 m³/s between 174.49 and 138.89.
+  - The reader drops those rows, and treats any other date it can't read as an error.
+  - The real dates in those years aren't shifted. In every year from 1981 to 2024, 1996 and 1997 included, the flow rises on the same day as heavy rain at JMA's Koide station, in the same valley.
+
 ## 3. Hydropower: Agency for Natural Resources and Energy, 電力調査統計
 
 - **Where:** the [current year](https://www.enecho.meti.go.jp/statistics/electric_power/ep002/results.html) and the [earlier years](https://www.enecho.meti.go.jp/statistics/electric_power/ep002/results_archive.html). The site blocks automated access, so download in a browser.
+- **Downloaded:** table 2-(2) for fiscal 2026 (April to August so far) on 2026-12-11, and fiscal 2016 to 2025 from the earlier-years page on 2026-12-12. The survey took this form in April 2016, when Japan's electricity retail market fully opened. Fiscal 2004–2015 are in the older survey (below).
 - **Table 2-(2) 都道府県別発電実績** gives generation by prefecture and source.
-  - There is one workbook per fiscal year (April to March), with one sheet per month named like `2026.5`.
+  - There is one workbook per fiscal year (April to March), with one sheet per month named like `2026.5`. Fiscal 2016 and 2017 count years in the Heisei era (平成) instead: their files are `2-2-H28.xlsx` and `2-2-H29.xlsx`, and the first sheet is `H28.4` (April 2016).
   - Rows 5–51 are the prefectures and row 52 is the national total.
-  - Columns: 水力発電所 (hydro), 火力 (thermal), 原子力 (nuclear), 新エネルギー等 (wind, solar, geothermal, biomass, waste, batteries and their subtotal), その他 (other) and 合計 (total).
+  - Columns: 水力発電所 (hydro), 火力 (thermal), 原子力 (nuclear), 新エネルギー等 (wind, solar, geothermal, biomass, waste, batteries and their subtotal), その他 (other) and 合計 (total). Batteries (蓄電池) appear from fiscal 2023.
   - Values are in 1,000 kWh (MWh).
-  - The current year's workbook grows each month, so the manifest records its publication date (公表時点).
-  - The bracketed 〔バイオマス〕 and 〔廃棄物〕 columns repeat part of thermal, so the new-energy subtotal (計) is wind + solar + geothermal + batteries.
-  - In the fiscal 2026 workbook, every prefecture's sources add up exactly to its total, and the prefectures to the national total. `python build.py` checks both for every workbook.
-  - A few values are negative, which is real: batteries that charged more than they discharged in a month (Shiga, August 2026), and biomass in Saitama.
-  - Other projects' code suggests the table starts in fiscal 2016. That will be confirmed when the earlier workbooks are downloaded.
+  - Most sheets print their publication date (公表時点), and the manifest records them. A later publication can revise the values, and the current year's workbook grows each month. Fiscal 2016 prints no dates, and fiscal 2017 only for April to June.
+  - The bracketed 〔バイオマス〕 and 〔廃棄物〕 columns repeat part of thermal, so the new-energy subtotal (計) is wind + solar + geothermal + batteries. Fiscal 2016–2018 print them without the brackets, but their notes say the same, and their subtotals add up without them.
+- **Checks.** `python build.py` checks every workbook.
+  - Each prefecture's sources add up to its total, and the new-energy parts to their subtotal. They do, within 2 MWh.
+  - The prefectures add up to the national total, within 0.1% of it or 50 MWh, whichever is larger. From June 2022 they match exactly. Before that they usually differ by under 15 MWh, from rounding each value to 1 MWh. The largest gaps, in December 2018, are 472 MWh for the total and 0.07% for waste, which look like small revisions.
+  - A few single values are negative, which is real. Batteries can charge more than they discharge in a month (Shiga, August 2026). Plants can use more electricity than they generate, probably while shut down: hydro in Chiba (−1 MWh, November 2016), geothermal in Fukushima (2017) and Hokkaido (2019), waste in Aichi (2020) and biomass in Saitama (2026). No prefecture's total is negative.
 - **Hydro includes pumped storage.** Hyogo has large pumped-storage plants and little river hydro, yet it shows 82–134 GWh of hydro every month from April to August 2026. The government's own summaries also label hydro 水力（揚水含む）. Pumped storage varies less with the seasons than snowmelt, so spring hydro will be measured as the amount above a baseline. Table 1-(1) splits hydro capacity into 一般 (ordinary) and 揚水式 (pumped storage).
 - **Older series, fiscal 2004–2015:** on [e-Stat](https://www.e-stat.go.jp/stat-search/files?toukei=00551120), statistics code 00551120.
   - It's monthly, by power company rather than by prefecture.

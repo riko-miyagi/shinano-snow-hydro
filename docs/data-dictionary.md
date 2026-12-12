@@ -18,6 +18,16 @@ One row per weather station. The study stations are listed in [`config/stations.
 | `in_basin` | `false` for Hakuba, which lies just outside the Shinano basin (in the Hime River basin). |
 | `raw_file` | The station's daily file, as a path under `data/`. |
 
+## station_changes
+
+One row per station change that JMA's homogeneity numbers don't flag, from [`config/station_changes.csv`](../config/station_changes.csv). No trend is computed across a change.
+
+| Column | Meaning |
+|---|---|
+| `station_no` | The station. |
+| `first_day` | The first day measured after the change. |
+| `reason` | The evidence for the change. |
+
 ## jma_daily
 
 One row per station, day and element, from 1980-07-01 to 2026-06-30. These are the values in the raw files, unchanged.
@@ -50,17 +60,38 @@ The metrics:
 - `snow_depth_max_cm`: deepest snow on the ground, in cm.
 - `deep_snow_days`: days with at least 50 cm of snow on the ground.
 
+## gauges
+
+One row per river gauge, from [`config/gauges.csv`](../config/gauges.csv).
+
+| Column | Meaning |
+|---|---|
+| `gauge_id` | MLIT's 15-digit station ID, as in the gauge page's address, e.g. 304031284403110 for Horinouchi. The key. |
+| `name_ja`, `name_en` | Gauge name in Japanese and English. |
+| `river_ja`, `river_en` | The river it measures. |
+| `raw_file` | The gauge's bulk download, as a path under `data/`. |
+
+## river_daily
+
+One row per gauge and day, for every year in the gauge's download (Horinouchi: 1960 to 2024). These are the values in the raw files, unchanged, except that rows for impossible dates such as 02/30 (in 1993–1997) are dropped.
+
+| Column | Meaning |
+|---|---|
+| `gauge_id`, `date` | Gauge and day. |
+| `flow_m3s` | The day's mean flow, in m³/s. Empty when missing. |
+| `status` | MLIT's status code (属性): 0 valid, 1 missing, 2 estimated, 3 station closed, 8 water level affected by construction work. |
+
 ## generation_monthly
 
-One row per month, prefecture and source, from the energy agency's table 2-(2) 都道府県別発電実績 (one workbook per fiscal year in `data/raw/enecho/`).
+One row per month, prefecture and source, from April 2016, from the energy agency's table 2-(2) 都道府県別発電実績 (one workbook per fiscal year in `data/raw/enecho/`).
 
 | Column | Meaning |
 |---|---|
 | `month` | The first day of the month. |
 | `prefecture` | As the table writes it, e.g. 長野県 (Nagano) or 新潟県 (Niigata). |
-| `source` | `hydro` (including pumped storage), `thermal`, `nuclear`, `wind`, `solar`, `geothermal`, `battery`, `new_energy_total` (wind + solar + geothermal + battery), `other` and `total`. Also `biomass_in_thermal` and `waste_in_thermal`: the part of thermal that burns biomass or waste, already counted in `thermal`. |
-| `mwh` | Electricity generated, in MWh (the table's 1,000 kWh). It can be negative for some sources, such as batteries that charge more than they discharge in a month. |
-| `published_on` | The sheet's publication date (公表時点). A later publication can revise the values. |
+| `source` | `hydro` (including pumped storage), `thermal`, `nuclear`, `wind`, `solar`, `geothermal`, `battery` (from April 2023), `new_energy_total` (wind + solar + geothermal + battery), `other` and `total`. Also `biomass_in_thermal` and `waste_in_thermal`: the part of thermal that burns biomass or waste, already counted in `thermal`. |
+| `mwh` | Electricity generated, in MWh (the table's 1,000 kWh). A single source can be slightly negative in a month: batteries that charge more than they discharge, or plants that use more electricity than they generate. |
+| `published_on` | The sheet's publication date (公表時点). A later publication can revise the values. Empty where the sheet doesn't print one (fiscal 2016, and fiscal 2017 from July). |
 | `raw_file` | The workbook, as a path under `data/`. |
 
 ## trends

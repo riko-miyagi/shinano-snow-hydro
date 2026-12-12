@@ -43,6 +43,23 @@ CREATE TABLE season_metrics (
     PRIMARY KEY (station_no, season, metric)
 );
 
+CREATE TABLE gauges (
+    gauge_id VARCHAR PRIMARY KEY,  -- MLIT's 15-digit station ID, as in the gauge page's address
+    name_ja  VARCHAR NOT NULL,
+    name_en  VARCHAR NOT NULL,
+    river_ja VARCHAR NOT NULL,
+    river_en VARCHAR NOT NULL,
+    raw_file VARCHAR NOT NULL      -- the bulk download, as a path under data/
+);
+
+CREATE TABLE river_daily (
+    gauge_id VARCHAR NOT NULL REFERENCES gauges (gauge_id),
+    date     DATE NOT NULL,
+    flow_m3s DOUBLE,            -- the day's mean flow, m³/s; empty when missing
+    status   TINYINT NOT NULL,  -- 属性: 0 valid, 1 missing, 2 estimated, 3 station closed, 8 water level affected by construction
+    PRIMARY KEY (gauge_id, date)
+);
+
 CREATE TABLE generation_monthly (
     month        DATE NOT NULL,     -- the first day of the month
     prefecture   VARCHAR NOT NULL,  -- as the energy agency writes it, e.g. 長野県 (Nagano) or 新潟県 (Niigata)

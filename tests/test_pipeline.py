@@ -1,14 +1,17 @@
 import hashlib
+import io
 import math
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import openpyxl
 import pandas as pd
 
-from pipeline import checks, enecho, jma, seasons, trends
+from pipeline import checks, enecho, jma, mlit, seasons, trends
 
 
 def read_text_as_jma_file(text: str):
@@ -71,12 +74,13 @@ class ReadEnechoTests(unittest.TestCase):
         ["合　計", 1500, 2000, 0, 1, 7, 0, 10, 0, 1, 9, 0, 3509],
     ]
 
-    def read(self, rows):
+    def read(self, rows, sheet_name="2026.4"):
         wb = openpyxl.Workbook()
         wb.active.title, wb.active.sheet_state = "Sheet1", "hidden"
-        sheet = wb.create_sheet("2026.4")
+        sheet = wb.create_sheet(sheet_name)
         for row in rows:
             sheet.append(row)
+        wb.create_sheet("2026年度")  # the yearly totals, which aren't read
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "2-2-2026.xlsx"
             wb.save(path)
@@ -98,6 +102,73 @@ class ReadEnechoTests(unittest.TestCase):
         rows[5][-1] = 2900  # Niigata's total no longer matches its sources
         problems = checks.check_generation("test", *self.read(rows))
         self.assertTrue(any("don't add up to the total" in p for p in problems))
+
+    def test_rounding_in_the_national_total_is_allowed(self):
+        rows = [list(r) for r in self.ROWS]
+        rows[6][1] = 1503  # national hydro 3 MWh more than the prefectures: rounding
+        self.assertFalse(any("national total" in p for p in checks.check_generation("test", *self.read(rows))))
+        rows[6][1] = 1600  # 100 MWh more: too much
+        self.assertTrue(any("national total" in p for p in checks.check_generation("test", *self.read(rows))))
+
+    def test_heisei_sheets_and_columns_without_brackets(self):
+        # Like fiscal 2016: the sheet and title count years in the Heisei era, there's no
+        # publication date or battery column, and biomass and waste have no brackets.
+        rows = [
+            ["２－（２）．都道府県別発電実績　（平成２８年４月）"] + [None] * 10 + ["（単位：1,000kWh）"],
+            ["都道府県", "水力発電所", "火力発電所", "原子力発電所", "新エネルギー等発電所"] + [None] * 5 + ["その他", "合計"],
+            [None] * 4 + ["風力", "太陽光", "地熱", "バイオマス", "廃棄物", "計", None, None],
+            [None] + ["電力量"] * 11,
+            ["長野県", 700, 0, 0, 1, 2, 0, 0, 0, 3, 0, 703],
+            ["合　計", 700, 0, 0, 1, 2, 0, 0, 0, 3, 0, 703],
+        ]
+        prefectures, _ = self.read(rows, sheet_name="H28.4")
+        self.assertEqual(prefectures["month"].unique().tolist(), [pd.Timestamp("2016-04-01")])
+        self.assertIn("biomass_in_thermal", set(prefectures["source"]))
+        self.assertNotIn("battery", set(prefectures["source"]))
+        self.assertTrue(prefectures["published_on"].isna().all())
+
+
+def write_mlit_zip(folder: str, years: dict[int, str]) -> Path:
+    """A bulk download laid out like MLIT's: a zip of yearly zips, each holding one CSV."""
+    path = Path(folder) / "qd.zip"
+    with zipfile.ZipFile(path, "w") as outer:
+        for year, rows in years.items():
+            inner = io.BytesIO()
+            with zipfile.ZipFile(inner, "w") as z:
+                z.writestr(f"{year}.csv", ("日時,データ,属性\r\n" + rows).encode("cp932"))
+            outer.writestr(f"304031284403110/qd/{year}.zip", inner.getvalue())
+        outer.writestr("凡例.txt", "日流量年表\r\n".encode("cp932"))
+    return path
+
+
+class ReadMlitTests(unittest.TestCase):
+    def test_reads_flows_and_drops_impossible_dates(self):
+        with tempfile.TemporaryDirectory() as folder:
+            station, daily = mlit.read_daily_flow(write_mlit_zip(folder, {
+                1996: "1996/02/28,88.67,0\r\n1996/02/29,82.02,0\r\n1996/02/30,104.17,0\r\n1996/03/01,,1\r\n",
+                1997: "1997/01/01,-9999,1\r\n1997/01/02,95.5,2\r\n",
+            }))
+        self.assertEqual(station, "304031284403110")
+        self.assertEqual(daily["date"].dt.strftime("%m-%d").tolist(), ["02-28", "02-29", "03-01", "01-01", "01-02"])
+        self.assertEqual(daily["flow_m3s"].fillna(-1).tolist(), [88.67, 82.02, -1, -1, 95.5])
+        self.assertEqual(daily["status"].tolist(), [0, 0, 1, 1, 2])
+
+    def test_other_unreadable_dates_are_errors(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = write_mlit_zip(folder, {1996: "1996/13/01,5.0,0\r\n"})
+            with self.assertRaises(ValueError):
+                mlit.read_daily_flow(path)
+
+    def test_check_flow(self):
+        gauge = SimpleNamespace(gauge_id="304031284403110", raw_file="raw/mlit/test.zip")
+        daily = pd.DataFrame({"date": pd.date_range("2001-01-01", "2002-12-31"), "flow_m3s": 10.0, "status": 0})
+        self.assertEqual(checks.check_flow(gauge, "304031284403110", daily), [])
+        self.assertEqual(checks.check_flow(gauge, "304031284403110", daily[daily["date"].dt.year == 2002]), [])
+        daily.loc[5, "status"] = 1  # marked missing, but has a value
+        problems = checks.check_flow(gauge, "304031284403110", daily.drop(index=40))
+        self.assertEqual(len(problems), 2)
+        self.assertIn("2001 doesn't have every day", problems[0])
+        self.assertIn("not marked missing", problems[1])
 
 
 class ManifestTests(unittest.TestCase):

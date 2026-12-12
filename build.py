@@ -9,7 +9,7 @@ from pathlib import Path
 import duckdb
 import pandas as pd
 
-from pipeline import checks, enecho, jma, seasons, trends
+from pipeline import checks, enecho, jma, mlit, seasons, trends
 
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data"
@@ -24,8 +24,9 @@ COMMON_SEASONS = (1989, 2025)  # Tsunan, the newest station, starts in the 1989 
 def main() -> int:
     problems = checks.check_manifest(DATA)
     stations, daily, jma_problems = read_weather()
+    gauges, flow, flow_problems = read_flow()
     generation, generation_problems = read_generation()
-    problems += jma_problems + generation_problems
+    problems += jma_problems + flow_problems + generation_problems
     if problems:
         print("Stopped. The raw data failed these checks:", *problems, sep="\n  ")
         return 1
@@ -37,7 +38,8 @@ def main() -> int:
         trends.trend_table(metrics, *COMMON_SEASONS, station_changes).assign(period="common"),
     ])
     tables = {"stations": stations, "station_changes": station_changes, "jma_daily": daily,
-              "season_metrics": metrics, "trends": trend, "generation_monthly": generation}
+              "season_metrics": metrics, "trends": trend, "gauges": gauges, "river_daily": flow,
+              "generation_monthly": generation}
     write_database(tables)
 
     print(f"All checks passed. Wrote {DATABASE.relative_to(ROOT)}:")
@@ -55,6 +57,17 @@ def read_weather() -> tuple[pd.DataFrame, pd.DataFrame, list[str]]:
         problems += checks.check_daily(station, name, daily, FIRST_DAY, LAST_DAY)
         days.append(daily.assign(station_no=station.station_no))
     return stations, pd.concat(days, ignore_index=True), problems
+
+
+def read_flow() -> tuple[pd.DataFrame, pd.DataFrame, list[str]]:
+    """The river gauges and their daily MLIT flows, with any problems found."""
+    gauges = pd.read_csv(ROOT / "config" / "gauges.csv", dtype={"gauge_id": str})
+    days, problems = [], []
+    for gauge in gauges.itertuples():
+        gauge_id, daily = mlit.read_daily_flow(DATA / gauge.raw_file)
+        problems += checks.check_flow(gauge, gauge_id, daily)
+        days.append(daily.assign(gauge_id=gauge.gauge_id))
+    return gauges, pd.concat(days, ignore_index=True), problems
 
 
 def read_generation() -> tuple[pd.DataFrame, list[str]]:
