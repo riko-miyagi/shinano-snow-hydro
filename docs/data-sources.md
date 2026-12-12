@@ -167,6 +167,17 @@ Checked on 2026-12-12 for all four gauges. `python build.py` checks most of this
   - The survey was designed differently, so it isn't joined to the 2016+ series without checks.
 - **Not used for now:** the grid operators' area data (30-minute values from April 2016, by grid area rather than prefecture, with file layouts that change over time).
 
+## Adding or updating a raw file
+
+For example, a newer energy agency workbook for the current fiscal year, or a new gauge:
+
+1. Download it by hand as described above, and put it in `data/raw/<source>/` with a name like the others'. Replacing a file is fine; Git keeps the old one in the history.
+2. Add its row to `data/manifest.csv`, or update the old row: the path under `data/`, the publisher, the source page, the download date, the size in bytes, the SHA-256 checksum and a note. To get the size and checksum:
+   - Windows PowerShell: `(Get-Item <file>).Length` and `(Get-FileHash <file>).Hash.ToLower()`
+   - macOS: `wc -c < <file>` and `shasum -a 256 <file>`
+3. For a new MLIT gauge, also add it to `config/gauges.csv`, and its weather stations to `config/gauge_stations.csv`.
+4. Run `python build.py`. If a file doesn't match the manifest or fails a check, it stops and says why.
+
 ## Terms of use
 
 JMA, the energy agency and e-Stat publish under the Japanese government's standard terms of use, which allow reuse with credit to the source. MLIT's database has its own usage notes (利用上の注意). Read each site's terms before making this repository public.
