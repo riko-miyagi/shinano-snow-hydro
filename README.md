@@ -70,6 +70,8 @@ python build.py        # check the raw files, then rebuild the database
 python -m unittest     # run the tests
 ```
 
+After every push, GitHub also runs both on a fresh computer and shows on the repository's Actions tab whether they passed. The steps are in [.github/workflows/tests.yml](.github/workflows/tests.yml).
+
 `build.py` reads the raw files in `data/raw/`, which are never edited:
 
 1. It checks each file's size and SHA-256 checksum against `data/manifest.csv`.
