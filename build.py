@@ -9,7 +9,7 @@ from pathlib import Path
 import duckdb
 import pandas as pd
 
-from pipeline import checks, jma, seasons, trends
+from pipeline import checks, enecho, jma, seasons, trends
 
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data"
@@ -23,31 +23,52 @@ COMMON_SEASONS = (1989, 2025)  # Tsunan, the newest station, starts in the 1989 
 
 def main() -> int:
     problems = checks.check_manifest(DATA)
-    stations = jma.read_stations(ROOT / "config" / "stations.csv", SNOW_MASTER)
-    station_changes = pd.read_csv(ROOT / "config" / "station_changes.csv", parse_dates=["first_day"])
-    days = []
-    for station in stations.itertuples():
-        name, daily = jma.read_daily(DATA / station.raw_file)
-        problems += checks.check_daily(station, name, daily, FIRST_DAY, LAST_DAY)
-        days.append(daily.assign(station_no=station.station_no))
+    stations, daily, jma_problems = read_weather()
+    generation, generation_problems = read_generation()
+    problems += jma_problems + generation_problems
     if problems:
         print("Stopped. The raw data failed these checks:", *problems, sep="\n  ")
         return 1
 
-    daily = pd.concat(days, ignore_index=True)
+    station_changes = pd.read_csv(ROOT / "config" / "station_changes.csv", parse_dates=["first_day"])
     metrics = seasons.season_metrics(daily)
     trend = pd.concat([
         trends.trend_table(metrics, *ALL_SEASONS, station_changes).assign(period="all"),
         trends.trend_table(metrics, *COMMON_SEASONS, station_changes).assign(period="common"),
     ])
     tables = {"stations": stations, "station_changes": station_changes, "jma_daily": daily,
-              "season_metrics": metrics, "trends": trend}
+              "season_metrics": metrics, "trends": trend, "generation_monthly": generation}
     write_database(tables)
 
-    print(f"Checked {len(stations)} stations' files and data/manifest.csv. Wrote {DATABASE.relative_to(ROOT)}:")
+    print(f"All checks passed. Wrote {DATABASE.relative_to(ROOT)}:")
     for name, table in tables.items():
-        print(f"  {name:<15}{len(table):>10,} rows")
+        print(f"  {name:<20}{len(table):>10,} rows")
     return 0
+
+
+def read_weather() -> tuple[pd.DataFrame, pd.DataFrame, list[str]]:
+    """The study stations and their daily JMA values, with any problems found."""
+    stations = jma.read_stations(ROOT / "config" / "stations.csv", SNOW_MASTER)
+    days, problems = [], []
+    for station in stations.itertuples():
+        name, daily = jma.read_daily(DATA / station.raw_file)
+        problems += checks.check_daily(station, name, daily, FIRST_DAY, LAST_DAY)
+        days.append(daily.assign(station_no=station.station_no))
+    return stations, pd.concat(days, ignore_index=True), problems
+
+
+def read_generation() -> tuple[pd.DataFrame, list[str]]:
+    """Monthly generation by prefecture from every energy agency 2-(2) workbook, with any problems found."""
+    months, problems = [], []
+    for path in sorted((DATA / "raw" / "enecho").glob("2-2-*.xlsx")):
+        where = path.relative_to(DATA).as_posix()
+        prefectures, totals = enecho.read_generation(path)
+        problems += checks.check_generation(where, prefectures, totals)
+        months.append(prefectures.assign(raw_file=where))
+    generation = pd.concat(months, ignore_index=True)
+    if generation.duplicated(["month", "prefecture", "source"]).any():
+        problems.append("data/raw/enecho: the same month is in more than one workbook")
+    return generation, problems
 
 
 def write_database(tables: dict[str, pd.DataFrame]) -> None:

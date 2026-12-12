@@ -21,6 +21,7 @@ Does winter snow in Japan's Shinano River basin (Nagano and Niigata) predict how
 At the basin's 14 stations, from December to March:
 
 - Snowfall fell at a median rate of 9.3% per decade, across the 10 stations with a snowfall trend. Six fell at p < 0.05, and none rose.
+- That holds whether a winter may miss 0, 3 or 10 days and whether the comparison starts in 1983 or 1989. The median fall stays between 9% and 11% per decade, with 6 to 9 stations falling at p < 0.05.
 - Lower stations are not losing snowfall faster. The weak link with elevation goes the other way (r = −0.32).
 - Mean temperature rose by a median 0.21 °C per decade, while precipitation hardly changed (median −0.1% per decade).
 - Four stations have no snowfall trend, because the station changed during the period: Nagano, Matsumoto, Karuizawa and Nozawa Onsen. Nozawa Onsen also has no trend for the other measures. [docs/data-sources.md](docs/data-sources.md) explains why.
@@ -38,7 +39,8 @@ python -m unittest     # run the tests
 
 1. It checks each file's size and SHA-256 checksum against `data/manifest.csv`.
 2. It checks each JMA file for the right station, every day exactly once, known quality codes and plausible values.
-3. If anything fails, it stops and says why. Otherwise it writes `data/processed/snow_hydro.duckdb`.
+3. It checks each energy agency workbook: all 47 prefectures every month, sources that add up to each total, and prefectures that add up to the national total.
+4. If anything fails, it stops and says why. Otherwise it writes `data/processed/snow_hydro.duckdb`.
 
 The database's tables are described in [docs/data-dictionary.md](docs/data-dictionary.md), and its schema is in [pipeline/schema.sql](pipeline/schema.sql). The notebooks only read the database.
 

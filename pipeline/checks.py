@@ -76,3 +76,33 @@ def check_daily(station, name_in_file: str, daily: pd.DataFrame, first_day: str,
     if wrong:
         problems.append(f"{where}: {wrong} days where the mean temperature isn't between the minimum and maximum")
     return problems
+
+
+def check_generation(where: str, prefectures: pd.DataFrame, totals: pd.DataFrame) -> list[str]:
+    """One energy agency workbook: 47 prefectures each month, no empty values, no negative hydro
+    or totals, sources that add up to each total, and prefectures that add up to the national
+    total. Other sources can be negative: a battery that charges more than it discharges in a
+    month, for example."""
+    problems = []
+    counts = prefectures.groupby(["month", "source"])["prefecture"].nunique()
+    if (counts != 47).any():
+        problems.append(f"{where}: a month doesn't have exactly 47 prefectures")
+    if prefectures["mwh"].isna().any():
+        problems.append(f"{where}: empty values")
+    if (prefectures.loc[prefectures["source"].isin(["hydro", "total"]), "mwh"] < 0).any():
+        problems.append(f"{where}: negative hydro or total generation")
+
+    wide = prefectures.pivot_table(index=["month", "prefecture"], columns="source", values="mwh")
+    wide = wide.reindex(columns=sorted(set(wide.columns) | {"battery"}), fill_value=0)  # older years may lack batteries
+    parts = wide[["hydro", "thermal", "nuclear", "new_energy_total", "other"]].sum(axis=1)
+    if ((wide["total"] - parts).abs() > 1).any():
+        problems.append(f"{where}: sources don't add up to the total for some prefectures")
+    new_energy = wide[["wind", "solar", "geothermal", "battery"]].sum(axis=1)
+    if ((wide["new_energy_total"] - new_energy).abs() > 1).any():
+        problems.append(f"{where}: new-energy sources don't add up to their subtotal for some prefectures")
+
+    added = prefectures.groupby(["month", "source"])["mwh"].sum()
+    gap = (added - totals.set_index(["month", "source"])["mwh"]).abs()  # empty where a row is missing
+    if gap.isna().any() or (gap > 1).any():
+        problems.append(f"{where}: prefectures don't add up to the national total")
+    return problems

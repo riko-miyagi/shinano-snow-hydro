@@ -43,6 +43,18 @@ CREATE TABLE season_metrics (
     PRIMARY KEY (station_no, season, metric)
 );
 
+CREATE TABLE generation_monthly (
+    month        DATE NOT NULL,     -- the first day of the month
+    prefecture   VARCHAR NOT NULL,  -- as the energy agency writes it, e.g. 長野県 (Nagano) or 新潟県 (Niigata)
+    source       VARCHAR NOT NULL,  -- hydro (including pumped storage), thermal, nuclear, wind, solar, geothermal,
+                                    -- battery, new_energy_total, other, total, and the parts of thermal
+                                    -- burning biomass or waste: biomass_in_thermal, waste_in_thermal
+    mwh          DOUBLE NOT NULL,   -- electricity generated, MWh (the table's 1,000 kWh)
+    published_on DATE,              -- the sheet's 公表時点: a later publication can revise the values
+    raw_file     VARCHAR NOT NULL,  -- the workbook, as a path under data/
+    PRIMARY KEY (month, prefecture, source)
+);
+
 CREATE TABLE trends (
     station_no       INTEGER NOT NULL REFERENCES stations (station_no),
     metric           VARCHAR NOT NULL,

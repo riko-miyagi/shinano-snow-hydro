@@ -5,9 +5,10 @@ import unittest
 from pathlib import Path
 
 import numpy as np
+import openpyxl
 import pandas as pd
 
-from pipeline import checks, jma, seasons, trends
+from pipeline import checks, enecho, jma, seasons, trends
 
 
 def read_text_as_jma_file(text: str):
@@ -55,6 +56,48 @@ class ReadJmaTests(unittest.TestCase):
         self.assertEqual(jma.parse_japanese_date("昭55.12.1"), pd.Timestamp("1980-12-01"))
         self.assertEqual(jma.parse_japanese_date("平元.11.1"), pd.Timestamp("1989-11-01"))
         self.assertEqual(jma.parse_japanese_date("平9.3.3"), pd.Timestamp("1997-03-03"))
+
+
+class ReadEnechoTests(unittest.TestCase):
+    """A two-prefecture workbook laid out like the fiscal 2026 one."""
+
+    ROWS = [
+        ["２－（２）．都道府県別発電実績　（２０２６年４月）"] + [None] * 9 + ["２０２６年１１月３０日公表時点", None, "（単位：1,000kWh）"],
+        ["都道府県", "水力発電所", "火力発電所", "原子力発電所", "新エネルギー等発電所"] + [None] * 6 + ["その他", "合計"],
+        [None] * 4 + ["風力", "太陽光", "地熱", "〔バイオマス〕", "〔廃棄物〕", "蓄電池", "計", None, None],
+        [None] + ["電力量"] * 12,
+        ["長野県", 700, 0, 0, 1, 2, 0, 0, 0, 0, 3, 0, 703],
+        ["新潟県", 800, 2000, 0, 0, 5, 0, 10, 0, 1, 6, 0, 2806],
+        ["合　計", 1500, 2000, 0, 1, 7, 0, 10, 0, 1, 9, 0, 3509],
+    ]
+
+    def read(self, rows):
+        wb = openpyxl.Workbook()
+        wb.active.title, wb.active.sheet_state = "Sheet1", "hidden"
+        sheet = wb.create_sheet("2026.4")
+        for row in rows:
+            sheet.append(row)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "2-2-2026.xlsx"
+            wb.save(path)
+            return enecho.read_generation(path)
+
+    def test_reads_columns_by_name(self):
+        prefectures, totals = self.read(self.ROWS)
+        hydro = prefectures[prefectures["source"] == "hydro"].set_index("prefecture")["mwh"]
+        self.assertEqual(hydro.to_dict(), {"長野県": 700, "新潟県": 800})
+        self.assertEqual(prefectures["published_on"].iloc[0], pd.Timestamp("2026-11-30"))
+        self.assertEqual(len(totals), 12)
+        # Only two prefectures, so the 47-prefecture check is the one problem.
+        problems = checks.check_generation("test", prefectures, totals)
+        self.assertEqual(len(problems), 1)
+        self.assertIn("47 prefectures", problems[0])
+
+    def test_totals_that_dont_add_up_are_reported(self):
+        rows = [list(r) for r in self.ROWS]
+        rows[5][-1] = 2900  # Niigata's total no longer matches its sources
+        problems = checks.check_generation("test", *self.read(rows))
+        self.assertTrue(any("don't add up to the total" in p for p in problems))
 
 
 class ManifestTests(unittest.TestCase):

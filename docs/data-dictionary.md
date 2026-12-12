@@ -50,6 +50,19 @@ The metrics:
 - `snow_depth_max_cm`: deepest snow on the ground, in cm.
 - `deep_snow_days`: days with at least 50 cm of snow on the ground.
 
+## generation_monthly
+
+One row per month, prefecture and source, from the energy agency's table 2-(2) 都道府県別発電実績 (one workbook per fiscal year in `data/raw/enecho/`).
+
+| Column | Meaning |
+|---|---|
+| `month` | The first day of the month. |
+| `prefecture` | As the table writes it, e.g. 長野県 (Nagano) or 新潟県 (Niigata). |
+| `source` | `hydro` (including pumped storage), `thermal`, `nuclear`, `wind`, `solar`, `geothermal`, `battery`, `new_energy_total` (wind + solar + geothermal + battery), `other` and `total`. Also `biomass_in_thermal` and `waste_in_thermal`: the part of thermal that burns biomass or waste, already counted in `thermal`. |
+| `mwh` | Electricity generated, in MWh (the table's 1,000 kWh). It can be negative for some sources, such as batteries that charge more than they discharge in a month. |
+| `published_on` | The sheet's publication date (公表時点). A later publication can revise the values. |
+| `raw_file` | The workbook, as a path under `data/`. |
+
 ## trends
 
 One row per station, metric and period, using the complete winters in that period. There is no row when a station has fewer than 10 complete winters, or when its homogeneity number changes within the period, because JMA flags the values before and after a change as not comparable. That rules out snowfall trends at Nagano, Matsumoto and Karuizawa, whose snowfall method changed in 2005, 2007 and 2009.

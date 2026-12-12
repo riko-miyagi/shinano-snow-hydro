@@ -109,6 +109,9 @@ Checked on 2026-12-11 for all 15 daily files (July 1980 to June 2026). `python b
   - Columns: 水力発電所 (hydro), 火力 (thermal), 原子力 (nuclear), 新エネルギー等 (wind, solar, geothermal, biomass, waste, batteries and their subtotal), その他 (other) and 合計 (total).
   - Values are in 1,000 kWh (MWh).
   - The current year's workbook grows each month, so the manifest records its publication date (公表時点).
+  - The bracketed 〔バイオマス〕 and 〔廃棄物〕 columns repeat part of thermal, so the new-energy subtotal (計) is wind + solar + geothermal + batteries.
+  - In the fiscal 2026 workbook, every prefecture's sources add up exactly to its total, and the prefectures to the national total. `python build.py` checks both for every workbook.
+  - A few values are negative, which is real: batteries that charged more than they discharged in a month (Shiga, August 2026), and biomass in Saitama.
   - Other projects' code suggests the table starts in fiscal 2016. That will be confirmed when the earlier workbooks are downloaded.
 - **Hydro includes pumped storage.** Hyogo has large pumped-storage plants and little river hydro, yet it shows 82–134 GWh of hydro every month from April to August 2026. The government's own summaries also label hydro 水力（揚水含む）. Pumped storage varies less with the seasons than snowmelt, so spring hydro will be measured as the amount above a baseline. Table 1-(1) splits hydro capacity into 一般 (ordinary) and 揚水式 (pumped storage).
 - **Older series, fiscal 2004–2015:** on [e-Stat](https://www.e-stat.go.jp/stat-search/files?toukei=00551120), statistics code 00551120.
