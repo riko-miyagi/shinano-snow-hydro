@@ -37,6 +37,21 @@ Snow-depth stations in or at the edge of the Shinano basin, by elevation:
 
 白馬 Hakuba (703 m, no. 48920) and 小谷 Otari (550 m, no. 48915) are just outside the basin, in the Hime River basin. MLIT also measures snow depth at four points in the Shinano system: 湯沢, 戸狩, 志賀 and 飯綱.
 
+### What's in the JMA files
+
+These notes come from the first three files (Iiyama, Hakuba and Sugadaira, daily, July 1980 to June 2026), checked on 2026-12-11.
+
+- **Format.** Shift_JIS (cp932) text with 6 header lines: download time, a blank line, station, item, and two sub-header lines. Each item has three columns: the value, a quality code (品質情報) and a homogeneity number (均質番号).
+- **Column order varies between files.** Iiyama lists 最深積雪 (max snow depth) before 降雪量合計 (snowfall); the others list them the other way round. So read columns by the names in the header, never by position.
+- **Quality codes.**
+  - 8 normal, 5 quasi-normal, 4 insufficient data, 2 questionable, 1 missing, 0 not observed.
+  - Snow items are 0 (not observed) outside the snow season, about 5,600–6,200 days per file. An empty snow value in summer means "not measured", not "missing".
+- **Snow records start in different winters:** Hakuba December 1980, Sugadaira November 1981, Iiyama November 1983.
+- **Homogeneity numbers.** They change when a station or its method changes, which can create a jump in a trend.
+  - In these files they change only for max and min temperature: 2003-01-01 at all three stations, then 2008-10-09 at Iiyama and 2008-03-26 at Hakuba and Sugadaira.
+  - Snow, precipitation and mean temperature keep one number throughout, so their trends aren't affected.
+- **Missing days are few.** The most is 103 days without temperature at Iiyama.
+
 ## 2. River flow: MLIT Water Information System (水文水質データベース)
 
 - **Site:** [www1.river.go.jp](https://www1.river.go.jp/). Search for a gauge, open it, and choose 日流量年表 (daily flow by year). A green dot marks each year that has data.
