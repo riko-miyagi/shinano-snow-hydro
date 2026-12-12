@@ -4,6 +4,8 @@ Does winter snow in Japan's Shinano River basin (Nagano and Niigata) predict how
 
 **Status:** all three stages have results, December 2026. Stage 3 rests on only 10 springs of generation data, so it's a first look.
 
+**New to all of this?** [docs/explained-simply.md](docs/explained-simply.md) explains the whole project from scratch: the place, the snow, the electricity, the data, the tools and the results, with no background needed.
+
 <!-- Write in your own words: why this question, and the decisions you make along the way. -->
 
 ## Plan
@@ -90,7 +92,7 @@ The database's tables are described in [docs/data-dictionary.md](docs/data-dicti
 | `tests/` | Unit tests for the pipeline |
 | `notebooks/` | Exploration (01), snow results (02), and river and hydropower results (03) |
 | `figures/` | Charts saved by notebooks 02 and 03 |
-| `docs/` | Data sources, download settings, the data dictionary and the analysis choices |
+| `docs/` | Data sources, download settings, the data dictionary, the analysis choices, and a plain-language guide to the whole project |
 
 ## Data
 
