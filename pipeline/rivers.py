@@ -17,18 +17,20 @@ SPRING_MONTHS = [3, 4, 5]
 HALF_FLOW_MONTHS = [1, 2, 3, 4, 5, 6]
 
 
-def river_metrics(daily: pd.DataFrame) -> pd.DataFrame:
+def river_metrics(daily: pd.DataFrame, spring_months=SPRING_MONTHS, half_flow_months=HALF_FLOW_MONTHS,
+                  max_missing: int = MAX_MISSING_DAYS) -> pd.DataFrame:
     """daily has gauge_id, date and flow_m3s. Returns one row per gauge, year and metric:
-    gauge_id, year, metric, value, days_missing and complete."""
+    gauge_id, year, metric, value, days_missing and complete. The other arguments are the
+    choices above; notebook 03 changes them to see whether the results depend on them."""
     daily = daily.assign(year=daily["date"].dt.year, month=daily["date"].dt.month)
     rows = []
     for (gauge_id, year), days in daily.groupby(["gauge_id", "year"]):
-        spring = days.loc[days["month"].isin(SPRING_MONTHS), "flow_m3s"]
-        first_half = days[days["month"].isin(HALF_FLOW_MONTHS)].set_index("date")["flow_m3s"]
+        spring = days.loc[days["month"].isin(spring_months), "flow_m3s"]
+        first_half = days[days["month"].isin(half_flow_months)].set_index("date")["flow_m3s"]
         rows.append((gauge_id, year, "spring_flow_m3s", spring.mean(), spring.isna().sum()))
         rows.append((gauge_id, year, "half_flow_day", half_flow_day(first_half), first_half.isna().sum()))
     out = pd.DataFrame(rows, columns=["gauge_id", "year", "metric", "value", "days_missing"])
-    out["complete"] = out["days_missing"] <= MAX_MISSING_DAYS
+    out["complete"] = out["days_missing"] <= max_missing
     return out
 
 

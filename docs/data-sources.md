@@ -65,6 +65,7 @@ Checked on 2026-12-11 for all 15 daily files (July 1980 to June 2026). `python b
   - 8 normal, 5 quasi-normal, 4 too few observations, 2 questionable, 1 missing, 0 not observed.
   - JMA uses 8 and 5 in its own statistics, and so does this project. The others count as missing days.
   - At automatic stations, snow items are 0 (not observed) outside the snow season, so an empty snow value in summer means "not measured", not "missing". Staffed stations report 0 with 現象なし情報 instead.
+- **Snow depth in spring.** Automatic stations keep measuring snow depth until the ground is bare, then stop until the next winter (code 0). In 1981–2026, measuring stopped while snow was still on the ground in only 2 of 673 station-springs. So the last day with snow on the ground can be measured.
 - **Snow records start in different winters.**
   - The automatic stations' first complete snowfall winters run from 1982 to 1986. Tsunan's is 1989, which is why the comparison period starts there.
   - The staffed stations have complete snow records from 1980. They measured snow by hand before joining the snow list.

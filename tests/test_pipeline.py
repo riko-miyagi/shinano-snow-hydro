@@ -219,6 +219,44 @@ class SeasonTests(unittest.TestCase):
         self.assertEqual(metrics.loc[metrics["metric"] == "snowfall_cm", "days_missing"].iloc[0], 1)
 
 
+class SnowCoverEndTests(unittest.TestCase):
+    def spring(self) -> pd.DataFrame:
+        """One station, January to June 1991: 30 cm on the ground until March 20, then bare ground,
+        and from April 10 JMA stops measuring snow for the season (code 0)."""
+        dates = pd.date_range("1991-01-01", "1991-06-30")
+        daily = pd.DataFrame({"station_no": 1, "date": dates, "element": "snow_depth_cm",
+                              "value": np.where(dates <= "1991-03-20", 30.0, 0.0), "quality": 8, "homogeneity": 1})
+        daily.loc[daily["date"] >= "1991-04-10", ["value", "quality"]] = [np.nan, 0]
+        return daily
+
+    def end(self, daily: pd.DataFrame) -> pd.Series:
+        return seasons.snow_cover_end(daily).iloc[0]
+
+    def test_last_day_with_snow(self):
+        row = self.end(self.spring())
+        # March 20 is day 79; the spring of 1991 belongs to the 1990 season.
+        self.assertEqual((row["season"], row["value"], row["days_missing"], row["complete"]), (1990, 79, 0, True))
+        self.assertIn("snow_cover_end_day", set(seasons.season_metrics(self.spring())["metric"]))
+
+    def test_a_late_snowfall_counts(self):
+        daily = self.spring()
+        daily.loc[daily["date"] == "1991-04-05", "value"] = 2.0
+        self.assertEqual(self.end(daily)["value"], 95)  # April 5
+
+    def test_missing_days_before_the_bare_ground(self):
+        daily = self.spring()
+        daily.loc[daily["date"].between("1991-03-21", "1991-03-23"), ["value", "quality"]] = [np.nan, 1]
+        row = self.end(daily)
+        self.assertEqual((row["value"], row["days_missing"], row["complete"]), (79, 3, True))
+        daily.loc[daily["date"] == "1991-03-24", ["value", "quality"]] = [np.nan, 1]  # a fourth day
+        self.assertFalse(self.end(daily)["complete"])
+
+    def test_measuring_stopped_while_snow_lay(self):
+        daily = self.spring()
+        daily.loc[daily["date"] > "1991-03-20", ["value", "quality"]] = [np.nan, 0]
+        self.assertFalse(self.end(daily)["complete"])
+
+
 class TrendTests(unittest.TestCase):
     def test_small_example_by_hand(self):
         # Pairs: 1<3, 1<2, 1<4, 3>2, 3<4, 2<4, so S = 5 - 1 = 4 and Var(S) = 4*3*13/18.
@@ -307,6 +345,17 @@ class RiverMetricTests(unittest.TestCase):
         self.assertEqual((row["value"], row["days_missing"], row["complete"]), (91, 3, True))
         daily.loc[daily["date"] == "2001-04-13", "flow_m3s"] = np.nan  # a fourth day
         self.assertFalse(self.metric(daily, "spring_flow_m3s")["complete"])
+
+    def test_other_choices(self):
+        daily = self.year_of_flow()
+        daily.loc[daily["date"].dt.month == 6, "flow_m3s"] = 40.0  # a big June
+        daily.loc[daily["date"] == "2001-04-10", "flow_m3s"] = np.nan
+        m = rivers.river_metrics(daily, spring_months=[4, 5, 6], max_missing=0).set_index("metric")
+        # April to June has 91 days; one is missing, so the mean is over 90.
+        self.assertAlmostEqual(m.loc["spring_flow_m3s", "value"], (29 * 10 + 31 * 10 + 30 * 40) / 90)
+        self.assertFalse(m.loc["spring_flow_m3s", "complete"])  # one missing day is too many now
+        later = rivers.river_metrics(daily, half_flow_months=[2, 3, 4, 5, 6]).set_index("metric")
+        self.assertEqual(later.loc["half_flow_day", "value"], 151)  # half of February to June is passed on May 31
 
 
 class CompareTests(unittest.TestCase):

@@ -9,13 +9,23 @@ These rules come from notebook 01:
 A value is usable when its quality code is 8 (normal) or 5 (quasi-normal). JMA uses both in its
 own statistics. Codes 4 (too few observations), 2 (questionable), 1 (missing) and 0 (not
 observed) count as missing days.
+
+One metric looks at the spring instead: snow_cover_end_day, the last day from January to June
+with at least 1 cm of snow on the ground (close to JMA's 積雪の終日), as the day of the year (1 is
+January 1). It's complete
+when JMA measured bare ground soon after, with at most 3 days from January 1 to that bare day
+lacking a usable value. After the snow has gone, automatic stations stop measuring snow until
+the next winter (code 0), which doesn't count against the spring.
 """
+import numpy as np
 import pandas as pd
 
 CORE_MONTHS = [12, 1, 2, 3]
+SPRING_MONTHS = [1, 2, 3, 4, 5, 6]
 MAX_MISSING_DAYS = 3
 USABLE_QUALITY = [8, 5]
 DEEP_SNOW_CM = 50
+SNOW_COVER_CM = 1  # a day has snow on the ground when its deepest snow is at least this
 
 # metric -> (element it comes from, how the winter's days are combined)
 METRICS = {
@@ -60,4 +70,32 @@ def season_metrics(daily: pd.DataFrame) -> pd.DataFrame:
         }))
     out = pd.concat(parts).reset_index()
     out["complete"] = out["days_missing"] <= MAX_MISSING_DAYS
-    return out[["station_no", "season", "metric", "value", "days_missing", "complete", "homogeneity"]]
+    columns = ["station_no", "season", "metric", "value", "days_missing", "complete", "homogeneity"]
+    cover = snow_cover_end(daily)
+    return pd.concat([out[columns], cover[columns]], ignore_index=True) if len(cover) else out[columns]
+
+
+def snow_cover_end(daily: pd.DataFrame) -> pd.DataFrame:
+    """The snow_cover_end_day metric for each station and season, with the same columns as
+    season_metrics. A spring without any snow on the ground from January has no value."""
+    depth = daily[(daily["element"] == "snow_depth_cm") & daily["date"].dt.month.isin(SPRING_MONTHS)]
+    depth = depth.assign(year=depth["date"].dt.year).sort_values(["station_no", "date"])
+    rows = []
+    for (station_no, year), days in depth.groupby(["station_no", "year"]):
+        usable = days["quality"].isin(USABLE_QUALITY).to_numpy()
+        snow = usable & (days["value"].to_numpy() >= SNOW_COVER_CM)
+        value, bare = np.nan, np.array([], dtype=int)
+        if snow.any():
+            last = np.flatnonzero(snow)[-1]
+            value = float(days["date"].iloc[last].day_of_year)
+            bare = last + 1 + np.flatnonzero(usable[last + 1:])  # usable days after it: no snow
+        # Missing days count up to the first bare day after the snow, or to June 30 without one.
+        until = bare[0] + 1 if len(bare) else len(days)
+        missing = int((~usable[:until]).sum())
+        rows.append({"station_no": station_no, "season": year - 1, "metric": "snow_cover_end_day",
+                     "value": value, "days_missing": missing,
+                     "complete": bool(len(bare)) and missing <= MAX_MISSING_DAYS,
+                     "homogeneity": days["homogeneity"].max()})
+    columns = ["station_no", "season", "metric", "value", "days_missing", "complete", "homogeneity"]
+    return pd.DataFrame(rows, columns=columns).astype(
+        {"value": "float64", "days_missing": "int64", "complete": "bool"})

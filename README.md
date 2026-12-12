@@ -38,10 +38,14 @@ At four gauges, from Tategahana on the Nagano side to Ojiya on the main river in
 
 - In Niigata, a winter's deepest snow predicts the next spring's river flow (March to May). At Horinouchi on the Uono River, r = 0.90 over 34 springs. It's 0.79 at Muikamachi, upstream, and 0.68 at Ojiya. The deepest snow predicts better than total snowfall, precipitation or temperature.
 - At Tategahana it doesn't (r = 0.10). Its weather stations sit far below the mountains that feed it, and large dams upstream store the melt.
-- The melt is coming earlier at the Niigata gauges. The day by which half of the January to June flow has passed, in mid-April in a median year, moves 1.0 to 1.7 days earlier per decade. Only Ojiya's change is clear at p < 0.05, over 1960–2024 and from 1981.
+- The melt may be coming a little earlier. At the three Niigata gauges, the day by which half of the January to June flow has passed (mid-April in a median year) moves 0.6 to 1.8 days earlier per decade, whichever months or missing-day limit are used, but it's rarely clear at p < 0.05.
+- The weather stations agree. Since 1989, the last day with snow on the ground has moved earlier at 11 of the 13 basin stations, by a median of 2.2 days per decade, though only Nagano's change is clear on its own. The exceptions are Koide and Sumon in the Uono valley.
 - Spring flow has no steady trend. Horinouchi's fell 2.7% per decade over 1960–2024 (p = 0.046), but not from 1981 on. Since 1989, total snowfall in the Uono valley has fallen but the deepest snow hasn't, and spring flow follows the deepest snow.
+- The choices behind these results hardly matter. With spring as April to June or March to June, or with 0 or 10 missing days allowed, the snow-to-flow correlation stays between 0.66 and 0.90 at the Niigata gauges.
 
 ![The melt's midpoint each year at four gauges](figures/melt_timing.png)
+
+![Change in the last day with snow on the ground at each station](figures/snow_cover_end.png)
 
 ## Stage 3: hydropower, springs 2017–2026
 

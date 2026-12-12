@@ -35,9 +35,11 @@ CREATE TABLE jma_daily (
 CREATE TABLE season_metrics (
     station_no   INTEGER NOT NULL REFERENCES stations (station_no),
     season       SMALLINT NOT NULL,  -- the year the season starts: 1990 covers December 1990 to March 1991
-    metric       VARCHAR NOT NULL,   -- snowfall_cm, precip_mm, temp_mean_c, snow_depth_max_cm, deep_snow_days
+    metric       VARCHAR NOT NULL,   -- snowfall_cm, precip_mm, temp_mean_c, snow_depth_max_cm, deep_snow_days,
+                                     -- snow_cover_end_day (the last day from January to June with snow on the ground)
     value        DOUBLE,
-    days_missing SMALLINT NOT NULL,  -- December to March days without a usable value
+    days_missing SMALLINT NOT NULL,  -- December to March days without a usable value (for snow_cover_end_day:
+                                     -- January 1 to the first bare day after the snow)
     complete     BOOLEAN NOT NULL,   -- true when days_missing is 3 or fewer
     homogeneity  SMALLINT NOT NULL,  -- the element's homogeneity number that winter (the higher one if it changed)
     PRIMARY KEY (station_no, season, metric)

@@ -42,13 +42,13 @@ One row per station, day and element, from 1980-07-01 to 2026-06-30. These are t
 
 ## season_metrics
 
-One row per station, season and metric. A season is named by the year it starts: season 1990 is July 1990 to June 1991. Every metric covers the core winter, **December to March**.
+One row per station, season and metric. A season is named by the year it starts: season 1990 is July 1990 to June 1991. Every metric but the last covers the core winter, **December to March**.
 
 | Column | Meaning |
 |---|---|
 | `metric` | See the list below. |
 | `value` | The metric for that winter. |
-| `days_missing` | December–March days without a usable value. Only quality codes 8 and 5 count as usable. |
+| `days_missing` | December–March days without a usable value. Only quality codes 8 and 5 count as usable. For `snow_cover_end_day`, the days from January 1 to the first bare day after the snow. |
 | `complete` | `true` when `days_missing` is 3 or fewer. Only complete winters go into the trends. |
 | `homogeneity` | JMA's homogeneity number for the metric's element that winter (the higher one if it changed during the winter). |
 
@@ -59,6 +59,7 @@ The metrics:
 - `temp_mean_c`: average of the daily mean temperatures, in °C.
 - `snow_depth_max_cm`: deepest snow on the ground, in cm.
 - `deep_snow_days`: days with at least 50 cm of snow on the ground.
+- `snow_cover_end_day`: the last day from January to June with at least 1 cm of snow on the ground, as the day of the year (1 is January 1), close to JMA's 積雪の終日. Complete when JMA measured bare ground soon after, with at most 3 days from January 1 to that bare day lacking a usable value. Days after the snow has gone, when automatic stations stop measuring snow (quality 0), don't count.
 
 ## gauges
 
