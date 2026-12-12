@@ -22,7 +22,7 @@ The choices behind the results, and whether changing them changes the answer, ar
 
 At the basin's 14 stations, from December to March:
 
-- Snowfall fell at a median rate of 9.3% per decade, across the 10 stations with a snowfall trend. Six fell at p < 0.05, and none rose.
+- Snowfall fell at a median rate of 9.3% per decade, across the 10 stations with a snowfall trend. It fell at nine of them, six at p < 0.05. The one rise, 1.8% per decade at Nagaoka, the lowest station, could be chance (p = 0.70).
 - That holds whether a winter may miss 0, 3 or 10 days and whether the comparison starts in 1983 or 1989. The median fall stays between 9% and 11% per decade, with 6 to 9 stations falling at p < 0.05.
 - Lower stations are not losing snowfall faster. The weak link with elevation goes the other way (r = −0.32).
 - Mean temperature rose by a median 0.21 °C per decade, while precipitation hardly changed (median −0.1% per decade).
