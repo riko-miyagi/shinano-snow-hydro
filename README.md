@@ -12,6 +12,8 @@ Does winter snow in Japan's Shinano River basin (Nagano and Niigata) predict how
 2. **River flow.** Does winter snow predict spring flow, and is the melt arriving earlier? Daily flow at four gauges of Japan's Ministry of Land, Infrastructure, Transport and Tourism (MLIT), from 1960 at the longest-running. Done: see below.
 3. **Hydropower.** Spring hydro generation in Nagano and Niigata against that winter's snow and that spring's river flow, using monthly generation by prefecture from the Agency for Natural Resources and Energy, from April 2016. Done: see below.
 
+The choices behind the results, and whether changing them changes the answer, are listed in [docs/choices.md](docs/choices.md).
+
 ## Stage 1: snow, winters 1989–2025
 
 ![Change per decade at each station](figures/trends_by_station.png)
@@ -56,6 +58,7 @@ At four gauges, from Tategahana on the Nagano side to Ojiya on the main river in
 - Niigata's spring hydro generation rises with the deepest snow of the winter before: r = 0.72 over 10 springs (p = 0.02).
 - Nagano's follows its river instead: r = 0.80 with Tategahana's spring flow over 8 springs (p = 0.02), but −0.13 with its snow.
 - Month by month, hydro generation rises and falls with the river, even compared with the same month in other years: r = 0.61 in Niigata (against Horinouchi) and 0.52 in Nagano (against Tategahana).
+- These hold with other months (April to June), other weather stations, or Ojiya instead of Horinouchi, except Niigata's link with its river, which ranges from 0.53 to 0.79 on 6 to 8 springs.
 - Generation by prefecture starts in April 2016, so there are only 10 springs, and hydro includes pumped storage. Treat this stage as a first look.
 
 The details and the tables behind the charts are in [notebooks/03_rivers_and_hydropower.ipynb](notebooks/03_rivers_and_hydropower.ipynb).
@@ -85,7 +88,7 @@ The database's tables are described in [docs/data-dictionary.md](docs/data-dicti
 | `tests/` | Unit tests for the pipeline |
 | `notebooks/` | Exploration (01), snow results (02), and river and hydropower results (03) |
 | `figures/` | Charts saved by notebooks 02 and 03 |
-| `docs/` | Data sources, download settings and the data dictionary |
+| `docs/` | Data sources, download settings, the data dictionary and the analysis choices |
 
 ## Data
 

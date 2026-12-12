@@ -12,16 +12,15 @@ observed) count as missing days.
 
 One metric looks at the spring instead: snow_cover_end_day, the last day from January to June
 with at least 1 cm of snow on the ground (close to JMA's 積雪の終日), as the day of the year (1 is
-January 1). It's complete
-when JMA measured bare ground soon after, with at most 3 days from January 1 to that bare day
-lacking a usable value. After the snow has gone, automatic stations stop measuring snow until
-the next winter (code 0), which doesn't count against the spring.
+January 1). It's complete when JMA measured bare ground soon after, with at most 3 days from
+January 1 to that bare day lacking a usable value. After the snow has gone, automatic stations
+stop measuring snow until the next winter (code 0), which doesn't count against the spring.
 """
 import numpy as np
 import pandas as pd
 
 CORE_MONTHS = [12, 1, 2, 3]
-SPRING_MONTHS = [1, 2, 3, 4, 5, 6]
+COVER_END_MONTHS = [1, 2, 3, 4, 5, 6]  # where snow_cover_end_day looks for the last snow
 MAX_MISSING_DAYS = 3
 USABLE_QUALITY = [8, 5]
 DEEP_SNOW_CM = 50
@@ -78,7 +77,7 @@ def season_metrics(daily: pd.DataFrame) -> pd.DataFrame:
 def snow_cover_end(daily: pd.DataFrame) -> pd.DataFrame:
     """The snow_cover_end_day metric for each station and season, with the same columns as
     season_metrics. A spring without any snow on the ground from January has no value."""
-    depth = daily[(daily["element"] == "snow_depth_cm") & daily["date"].dt.month.isin(SPRING_MONTHS)]
+    depth = daily[(daily["element"] == "snow_depth_cm") & daily["date"].dt.month.isin(COVER_END_MONTHS)]
     depth = depth.assign(year=depth["date"].dt.year).sort_values(["station_no", "date"])
     rows = []
     for (station_no, year), days in depth.groupby(["station_no", "year"]):
