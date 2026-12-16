@@ -31,6 +31,7 @@ This guide explains the whole project from the very beginning. You don't need to
   1. Yes. Snowfall has dropped by about 9% every 10 years since 1989.
   2. Yes, in Niigata, one of the two areas studied: there, a snowy winter very reliably means a bigger river in spring. In the other area, Nagano, it doesn't, probably because the weather stations there sit far below the snowy mountains and big dams hold the water back.
   3. Probably, in Niigata. But there are only 10 years of electricity figures, so this part is a first look.
+- The picture at the top of the [README](../README.md), the snow stripes, shows the first answer at a glance. Section 9 explains how to read it.
 
 ## 2. The place
 
@@ -195,12 +196,13 @@ A **trend** is a steady rise or fall over many years. For each one, the project 
 
 - The analysis and the charts are in **notebooks** (documents that mix explanations, code and charts; see section 11): notebook 01 is a first look at three stations, 02 is the snow, and 03 is the rivers and hydropower.
 - The project's front page, [README.md](../README.md), sums up the results.
+- The picture at the top of the front page, the **snow stripes**, is drawn by a small separate program, `draw_stripes.py`, from the same database. It also saves the numbers behind the picture as a table, `figures/snow_stripes.csv`, which Excel can open.
 
 ### Step 8: Test the code
 
 - **Tests** are small made-up examples where the right answer is known in advance. For example: make up a spring where snow lies on the ground until March 20 and is gone the next day, and check that the code says the last snowy day is day 79 of the year (31 days of January, plus 28 of February, plus 20 of March).
-- There are 33 tests. If anyone changes the code and breaks something, a test fails and shows where.
-- After every upload to GitHub, a robot runs all 33 tests and the whole build again on a fresh computer (see "GitHub Actions" in section 11).
+- There are 36 tests. If anyone changes the code and breaks something, a test fails and shows where.
+- After every upload to GitHub, a robot runs all 36 tests and the whole build again on a fresh computer, and redraws the snow stripes (see "GitHub Actions" in section 11).
 
 ## 8. The results
 
@@ -239,7 +241,17 @@ In Niigata, the snow at the end of winter is a good early sign of how much river
 
 ## 9. How to read the charts
 
-All the charts share one simple style: blue for the data, grey for helper lines, and a **filled** dot for a clear result (p < 0.05) against a **hollow** (empty) dot for a result that isn't clear.
+The snow stripes come first and have their own colours. All the other charts share one simple style: blue for the data, grey for helper lines, and a **filled** dot for a clear result (p < 0.05) against a **hollow** (empty) dot for a result that isn't clear.
+
+### The snow stripes
+
+![Snow stripes: one stripe for each winter from 1989 to 2025](../figures/snow_stripes.png)
+
+- Each stripe is one winter, from 1989 on the left to 2025 on the right. A winter is named by the year it starts, so 2019 means December 2019 to March 2020.
+- The colour shows how much snow fell that winter compared with a typical winter at the same station. Grey is about typical (87% to 115% of it). Red is less snow, blue is more, and the darker the colour, the bigger the difference.
+- The big band at the top is all 10 stations together (their average). Each thin row below it is one station, with its height above sea level. The highest is at the top.
+- A striped cell is a winter with too many missing days to count.
+- **What to notice:** before 2015, most winters are grey or blue. Since 2015, 8 of the 11 are red and none is blue. The least snowy, 2019–20, brought less than half the snow of a typical winter.
 
 ### The trend at each weather station
 
@@ -335,7 +347,7 @@ All the charts share one simple style: blue for the data, grey for helper lines,
 - **Git:** keeps a history of every version of the project. Each saved step is a **commit**, like a save point in a video game, with a short note saying what changed. You can go back to any save point, so nothing is ever lost.
 - **Repository (repo):** the project folder together with its whole history.
 - **GitHub:** a website that keeps a copy of a Git repository online. Uploading commits to it is called **pushing**. This project is **private** on GitHub, so only its owner, and anyone they invite, can see it.
-- **GitHub Actions:** a robot on GitHub. After every upload, it borrows a fresh computer, installs Python and the packages, runs the 33 tests, and runs the whole build. Then it shows a ✓ if everything passed or an ✗ if something failed, and GitHub sends an email when something fails. Its instructions are in `.github/workflows/tests.yml`. The robot uses two ready-made plugins, called **actions**, made by GitHub:
+- **GitHub Actions:** a robot on GitHub. After every upload, it borrows a fresh computer, installs Python and the packages, runs the 36 tests, runs the whole build and redraws the snow stripes. Then it shows a ✓ if everything passed or an ✗ if something failed, and GitHub sends an email when something fails. Its instructions are in `.github/workflows/tests.yml`. The robot uses two ready-made plugins, called **actions**, made by GitHub:
   - **checkout:** copies the project onto the robot's computer;
   - **setup-python:** installs Python there.
 
@@ -347,7 +359,7 @@ What it used:
 
 - **Its built-in tools:** reading files, writing and editing files, searching through files, running commands in PowerShell, reading web pages (such as the data websites' instructions), and asking the author questions. It can also send helper copies of itself to look into side questions.
 - **The GitHub connector:** a plugin that lets it work with GitHub directly. (Technically it's an "MCP server", a standard way to plug an outside service into an AI assistant.) It used it to create the private repository, and to look things up on GitHub, such as the newest versions of the GitHub Actions plugins.
-- **A chart design guide:** a plugin of design rules (a "skill" called dataviz) that it follows when making charts: one blue for the data and grey for everything else, filled and hollow dots for clear and unclear results, thin lines, labels that don't overlap, and looking at every finished chart as a picture to catch mistakes.
+- **A chart design guide:** a plugin of design rules (a "skill" called dataviz) that it follows when making charts: one blue for the data and grey for everything else, filled and hollow dots for clear and unclear results, thin lines, labels that don't overlap, and looking at every finished chart as a picture to catch mistakes. For the snow stripes' red, grey and blue, it also ran the guide's colour checker, a small program that measures whether colour-blind readers can tell the colours apart.
 
 ### Other things used
 
@@ -364,9 +376,10 @@ What it used:
 | `config/` | Lists of the weather stations and river gauges used |
 | `pipeline/` | The code that reads, checks and calculates. A pipeline is a chain of steps, like an assembly line. |
 | `build.py` | The one command that runs the whole pipeline |
-| `tests/` | The 33 tests |
+| `draw_stripes.py` | Draws the snow stripes at the top of the README |
+| `tests/` | The 36 tests |
 | `notebooks/` | The analysis, step by step |
-| `figures/` | The charts |
+| `figures/` | The charts, and the numbers behind the snow stripes |
 | `docs/` | Notes on where the data comes from, what each table means, the choices made, and this guide |
 | `.github/workflows/` | The instructions for the GitHub Actions robot |
 
@@ -378,7 +391,7 @@ What it used:
 
 **Questions people often ask:**
 
-- **How do you know the results are right?** Four ways. The raw files are fingerprinted, so they can't have changed. Every file is checked before it's used. 33 tests check the maths against examples with known answers. And every result was worked out again with other choices.
+- **How do you know the results are right?** Four ways. The raw files are fingerprinted, so they can't have changed. Every file is checked before it's used. 36 tests check the maths against examples with known answers. And every result was worked out again with other choices.
 - **What was the hardest part?** Messy real-world data: a station change nobody had flagged, dates that don't exist, files with columns in different orders, and electricity figures with pumped storage mixed in.
 - **Why the deepest snow, not total snowfall?** It predicted best. It also makes sense: total snowfall counts snow that melted or packed down soon after it fell, while the deepest snow is closer to how much water is sitting on the ground, waiting to melt.
 - **Why doesn't it work in Nagano?** The weather stations there are in valleys far below the snowy mountains, and big dams store the meltwater and release it later.

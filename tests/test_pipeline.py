@@ -11,6 +11,7 @@ import numpy as np
 import openpyxl
 import pandas as pd
 
+import draw_stripes
 from pipeline import checks, compare, enecho, jma, mlit, rivers, seasons, trends
 
 
@@ -396,6 +397,39 @@ class CompareTests(unittest.TestCase):
         self.assertGreater(p, 0.05)
         # The same pairs in another order give exactly the same answer.
         self.assertEqual(compare.correlation(x, noise), compare.correlation(x[::-1], noise[::-1]))
+
+
+class StripesTests(unittest.TestCase):
+    stations = pd.DataFrame({"station_no": [1, 2], "name": ["A", "B"]})
+    no_changes = pd.DataFrame({"station_no": []})
+
+    def metrics(self) -> pd.DataFrame:
+        """Two stations' snowfall over four winters. Station B gets a tenth of station A's snow."""
+        values = [100.0, 120.0, 80.0, 100.0]
+        return pd.DataFrame({
+            "station_no": [1] * 4 + [2] * 4, "season": list(range(2000, 2004)) * 2, "metric": "snowfall_cm",
+            "value": values + [v / 10 for v in values], "complete": True, "homogeneity": 1,
+        })
+
+    def test_each_station_and_all_together(self):
+        table = draw_stripes.stripes_table(self.metrics(), self.stations, self.no_changes, 2000, 2004)
+        self.assertEqual(table.index.tolist(), [2000, 2001, 2002, 2003, 2004])
+        self.assertEqual(table.loc[2001, ["all", "A", "B"]].tolist(), [120.0, 120.0, 120.0])
+        self.assertEqual(table["stations"].tolist(), [2, 2, 2, 2, 0])
+        self.assertTrue(table.loc[2004, ["all", "A", "B"]].isna().all())  # no data: an empty stripe
+
+    def test_incomplete_winters_are_left_out(self):
+        metrics = self.metrics()
+        metrics.loc[(metrics["station_no"] == 2) & (metrics["season"] == 2002), "complete"] = False
+        table = draw_stripes.stripes_table(metrics, self.stations, self.no_changes, 2000, 2003)
+        self.assertTrue(np.isnan(table.loc[2002, "B"]))
+        self.assertEqual(table.loc[2002, "stations"], 1)
+        self.assertEqual(table.loc[2002, "all"], 80.0)  # station A alone
+
+    def test_colour_classes(self):
+        c = draw_stripes.COLOURS
+        self.assertEqual([draw_stripes.colour(v) for v in (49.9, 50, 86.9, 87, 114.9, 115, 199.9, 200)],
+                         [c[0], c[1], c[2], c[3], c[3], c[4], c[5], c[6]])
 
 
 if __name__ == "__main__":

@@ -36,6 +36,17 @@ The choices behind the results, where each one is set, and whether changing it c
 | The river for each prefecture | Horinouchi for Niigata, Tategahana for Nagano | `PREFECTURE_GAUGE` in notebook 03 | Yes, in notebook 03. Ojiya gives r = 0.53 for Niigata against Horinouchi's 0.59. Niigata's river link is the result that depends most on the choices. |
 | Pumped storage | Included, because table 2-(2) doesn't separate it | The energy agency's table | Can't be checked with this table. |
 
+## The snow stripes
+
+These change only the picture at the top of the README, not any result.
+
+| Choice | Now | Set in | Checked with other choices? |
+|---|---|---|---|
+| The stations | The 10 basin stations with a snowfall trend for winters 1989 to 2025, the same as in the stage 1 results | `draw_stripes.py` | Not applicable |
+| A typical winter | The station's median December to March snowfall, winters 1989 to 2025 | `pipeline/compare.py` (the snow index) | No |
+| The band for all the stations | The snow index: the average of the stations with a complete winter, when at least half have one (never fewer than 6 here) | `pipeline/compare.py` | Yes, in `draw_stripes.py`, which prints the check: with the middle station instead of the average, 2 of the 37 winters change colour. |
+| The colour classes | Grey from 87% to 115% of a typical winter, then steps at 70% and 143%, and at 50% and 200% | `EDGES` in `draw_stripes.py` | No |
+
 ## Data checks
 
 These decide whether `python build.py` accepts a raw file. They don't change any values.

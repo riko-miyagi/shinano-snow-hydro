@@ -2,6 +2,10 @@
 
 Does winter snow in Japan's Shinano River basin (Nagano and Niigata) predict how much water its rivers carry in spring, and how much hydropower the region generates?
 
+![Snow stripes: one stripe for each winter from 1989 to 2025 at 10 weather stations in the Shinano River basin. Red means less snow than a typical winter, grey typical, blue more. Before 2015 most winters are grey or blue; since 2015, 8 of 11 are red and none is blue.](figures/snow_stripes.png)
+
+Each stripe is one winter. How to read it is in [the plain-language guide](docs/explained-simply.md#the-snow-stripes), and the numbers behind it are in [figures/snow_stripes.csv](figures/snow_stripes.csv).
+
 **Status:** all three stages have results, December 2026. Stage 3 rests on only 10 springs of generation data, so it's a first look.
 
 **New to all of this?** [docs/explained-simply.md](docs/explained-simply.md) explains the whole project from scratch: the place, the snow, the electricity, the data, the tools and the results, with no background needed.
@@ -68,11 +72,12 @@ The details and the tables behind the charts are in [notebooks/03_rivers_and_hyd
 ## How it works
 
 ```
-python build.py        # check the raw files, then rebuild the database
-python -m unittest     # run the tests
+python build.py          # check the raw files, then rebuild the database
+python draw_stripes.py   # redraw the snow stripes at the top of this page
+python -m unittest       # run the tests
 ```
 
-After every push, GitHub also runs both on a fresh computer and shows on the repository's Actions tab whether they passed. The steps are in [.github/workflows/tests.yml](.github/workflows/tests.yml).
+After every push, GitHub also runs all three on a fresh computer and shows on the repository's Actions tab whether they passed. The steps are in [.github/workflows/tests.yml](.github/workflows/tests.yml).
 
 `build.py` reads the raw files in `data/raw/`, which are never edited:
 
@@ -89,9 +94,9 @@ The database's tables are described in [docs/data-dictionary.md](docs/data-dicti
 | `data/raw/` | Downloaded files, unchanged, each listed in `data/manifest.csv` |
 | `config/` | The weather stations and river gauges used, the stations in each gauge's catchment, and station changes that JMA's data doesn't flag |
 | `pipeline/` | Reading the files, data checks, winter and river metrics, trend tests and the snow-to-flow comparison |
-| `tests/` | Unit tests for the pipeline |
+| `tests/` | Unit tests for the pipeline and the snow stripes |
 | `notebooks/` | Exploration (01), snow results (02), and river and hydropower results (03) |
-| `figures/` | Charts saved by notebooks 02 and 03 |
+| `figures/` | Charts saved by notebooks 02 and 03, and the snow stripes saved by `draw_stripes.py`, with the numbers behind them in `snow_stripes.csv` |
 | `docs/` | Data sources, download settings, the data dictionary, the analysis choices, and a plain-language guide to the whole project |
 
 ## Data
