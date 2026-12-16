@@ -47,6 +47,20 @@ These change only the picture at the top of the README, not any result.
 | The band for all the stations | The snow index: the average of the stations with a complete winter, when at least half have one (never fewer than 6 here) | `pipeline/compare.py` | Yes, in `draw_stripes.py`, which prints the check: with the middle station instead of the average, 2 of the 37 winters change colour. |
 | The colour classes | Grey from 87% to 115% of a typical winter, then steps at 70% and 143%, and at 50% and 200% | `EDGES` in `draw_stripes.py` | No |
 
+## The snow-to-power animation
+
+These change only the animation near the top of the README, not any result.
+
+| Choice | Now | Set in | Checked with other choices? |
+|---|---|---|---|
+| The snow stations | Niigata's 6 weather stations, because the hydropower is all of Niigata | `STATIONS_IN` in `draw_snow_to_power.py` | No |
+| A station outside its snow season | 0 cm before its first and after its last measurement in a year, since JMA measures from before the first snow until the ground is bare. A day's average needs at least 4 of the 6 stations. | `station_average` in `draw_snow_to_power.py` | No |
+| A typical day | The median of that day over winters 1989–90 to 2025–26 (snow) and October 1989 to September 2024 (river) | `draw_snow_to_power.py` | No |
+| Smoothing | Each day averaged with the 3 days either side, wrapping from September to October | `smooth7` in `draw_snow_to_power.py` | Yes, in `draw_snow_to_power.py`, which prints the peaks without it: the snow 170 cm on 19 February instead of 166 cm on 21 February, the river 374 m³/s on 19 April instead of 352 m³/s on 22 April. |
+| The river | The Uono River at Horinouchi, the gauge whose spring flow follows the snow most closely (r = 0.90) | `HORINOUCHI` in `draw_snow_to_power.py` | No |
+| A typical month of hydropower | The median of that calendar month, April 2016 to August 2026, pumped storage included | `typical_month` in `draw_snow_to_power.py` | No |
+| The timing | December to May play slower (2 seconds a month, 1.8 for May) than the other months (0.8). The year plays 3 times, then the last frame stays. | `MONTH_SECONDS` and `PLAYS` in `draw_snow_to_power.py` | Not applicable |
+
 ## Data checks
 
 These decide whether `python build.py` accepts a raw file. They don't change any values.

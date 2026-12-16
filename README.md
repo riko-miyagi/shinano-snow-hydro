@@ -6,6 +6,10 @@ Does winter snow in Japan's Shinano River basin (Nagano and Niigata) predict how
 
 Each stripe is one winter. How to read it is in [the plain-language guide](docs/explained-simply.md#the-snow-stripes), and the numbers behind it are in [figures/snow_stripes.csv](figures/snow_stripes.csv).
 
+![Animation of a typical year in Niigata, October to September, in three charts. Snow on the ground at 6 weather stations builds from early December to 166 cm on 21 February and is gone by late April. The Uono River at Horinouchi peaks at 352 m³/s on 22 April as the snow melts, 4.9 times its lowest, in October. Niigata's hydropower is highest in April (826 GWh) and May (790 GWh), against 423 GWh in February.](figures/snow_to_power.svg)
+
+A typical year, October to September: first the snow, then the river, then the power. How to read it is in [the plain-language guide](docs/explained-simply.md#the-snow-to-power-animation), and the numbers behind it are in [figures/snow_to_power_daily.csv](figures/snow_to_power_daily.csv) and [figures/snow_to_power_monthly.csv](figures/snow_to_power_monthly.csv).
+
 **Status:** all three stages have results, December 2026. Stage 3 rests on only 10 springs of generation data, so it's a first look.
 
 **New to all of this?** [docs/explained-simply.md](docs/explained-simply.md) explains the whole project from scratch: the place, the snow, the electricity, the data, the tools and the results, with no background needed.
@@ -72,12 +76,13 @@ The details and the tables behind the charts are in [notebooks/03_rivers_and_hyd
 ## How it works
 
 ```
-python build.py          # check the raw files, then rebuild the database
-python draw_stripes.py   # redraw the snow stripes at the top of this page
-python -m unittest       # run the tests
+python build.py                # check the raw files, then rebuild the database
+python draw_stripes.py         # redraw the snow stripes at the top of this page
+python draw_snow_to_power.py   # redraw the animation of a typical year below them
+python -m unittest             # run the tests
 ```
 
-After every push, GitHub also runs all three on a fresh computer and shows on the repository's Actions tab whether they passed. The steps are in [.github/workflows/tests.yml](.github/workflows/tests.yml).
+After every push, GitHub also runs all four on a fresh computer and shows on the repository's Actions tab whether they passed. The steps are in [.github/workflows/tests.yml](.github/workflows/tests.yml).
 
 `build.py` reads the raw files in `data/raw/`, which are never edited:
 
@@ -94,14 +99,14 @@ The database's tables are described in [docs/data-dictionary.md](docs/data-dicti
 | `data/raw/` | Downloaded files, unchanged, each listed in `data/manifest.csv` |
 | `config/` | The weather stations and river gauges used, the stations in each gauge's catchment, and station changes that JMA's data doesn't flag |
 | `pipeline/` | Reading the files, data checks, winter and river metrics, trend tests and the snow-to-flow comparison |
-| `tests/` | Unit tests for the pipeline and the snow stripes |
+| `tests/` | Unit tests for the pipeline, the snow stripes and the animation |
 | `notebooks/` | Exploration (01), snow results (02), and river and hydropower results (03) |
-| `figures/` | Charts saved by notebooks 02 and 03, and the snow stripes saved by `draw_stripes.py`, with the numbers behind them in `snow_stripes.csv` |
+| `figures/` | Charts saved by notebooks 02 and 03, the snow stripes saved by `draw_stripes.py` and the animation saved by `draw_snow_to_power.py`, with the numbers behind those two in CSV files |
 | `docs/` | Data sources, download settings, the data dictionary, the analysis choices, and a plain-language guide to the whole project |
 
 ## Data
 
-Sources, years, download settings and access rules are in [docs/data-sources.md](docs/data-sources.md). JMA, the energy agency and e-Stat publish under the Japanese government's standard terms, which allow reuse with credit to the source.
+Sources, years, download settings and access rules are in [docs/data-sources.md](docs/data-sources.md). JMA, the energy agency and e-Stat publish under the Japanese government's standard terms, which allow reuse with credit to the source. MLIT's river database uses the Public Data License 1.0, which also allows reuse, with credit, the date the data was accessed and who processed it.
 
 ## Setup
 

@@ -1,16 +1,19 @@
 import hashlib
 import io
 import math
+import re
 import tempfile
 import unittest
 import zipfile
 from pathlib import Path
 from types import SimpleNamespace
+from xml.etree import ElementTree
 
 import numpy as np
 import openpyxl
 import pandas as pd
 
+import draw_snow_to_power as snow_to_power
 import draw_stripes
 from pipeline import checks, compare, enecho, jma, mlit, rivers, seasons, trends
 
@@ -430,6 +433,88 @@ class StripesTests(unittest.TestCase):
         c = draw_stripes.COLOURS
         self.assertEqual([draw_stripes.colour(v) for v in (49.9, 50, 86.9, 87, 114.9, 115, 199.9, 200)],
                          [c[0], c[1], c[2], c[3], c[3], c[4], c[5], c[6]])
+
+
+class SnowToPowerTests(unittest.TestCase):
+    def test_smoothing_wraps_around_the_year(self):
+        values = pd.Series(0.0, index=snow_to_power.DAYS)
+        values.iloc[0] = 7.0  # October 1
+        smooth = snow_to_power.smooth7(values)
+        self.assertEqual(smooth.index.tolist(), list(snow_to_power.DAYS))
+        # September 27 doesn't reach October 1; September 28 to October 4 do.
+        self.assertEqual(smooth.iloc[[-4, -3, -1, 0, 3, 4]].tolist(), [0.0, 1.0, 1.0, 1.0, 1.0, 0.0])
+
+    def test_station_average(self):
+        winter = pd.date_range("2000-12-01", "2001-03-31")
+        daily = pd.concat([pd.DataFrame({"station_no": s, "date": winter, "value": v, "quality": 8})
+                           for s, v in [(1, 10.0), (2, 10.0), (3, 30.0), (4, 10.0)]], ignore_index=True)
+        daily.loc[(daily["station_no"] == 4) & (daily["date"] == "2001-01-15"), "quality"] = 1  # missing
+        # Station 5 only has the winter before, so in this one it's missing, not bare.
+        before = pd.DataFrame({"station_no": 5, "date": pd.date_range("2000-01-01", "2000-01-31"), "value": 50.0, "quality": 8})
+        out = snow_to_power.station_average(pd.concat([daily, before]), 1999, 2000).set_index("date")["value"]
+        self.assertEqual((out.index[0], out.index[-1]), (pd.Timestamp("1999-10-01"), pd.Timestamp("2001-09-30")))
+        self.assertEqual(out["2000-11-15"], 0.0)  # before the first snow, bare ground at all four
+        self.assertEqual(out["2001-01-16"], 15.0)
+        self.assertTrue(np.isnan(out["2001-01-15"]))  # only 3 stations that day
+        self.assertEqual(out["2001-06-01"], 0.0)  # after the snow has gone
+        self.assertTrue(np.isnan(out["2000-01-15"]))  # the winter before: station 5 alone
+
+    def test_typical_flow_stops_at_the_last_whole_water_year(self):
+        dates = pd.date_range("1999-10-01", "2002-12-31")
+        level = {1999: 10.0, 2000: 20.0, 2001: 60.0, 2002: 1000.0}
+        flow = pd.DataFrame({"date": dates, "flow_m3s": [level[y] for y in snow_to_power.water_year(pd.Series(dates))]})
+        typical, last = snow_to_power.typical_flow(flow, 1999)
+        self.assertEqual(last, 2001)  # 2002 only reaches December
+        self.assertEqual(typical.index.tolist(), list(snow_to_power.DAYS))  # February 29 is left out
+        self.assertEqual(set(typical), {20.0})  # the middle of 10, 20 and 60, every day
+
+    def test_typical_month(self):
+        months = pd.date_range("2016-04-01", "2018-03-01", freq="MS")  # each month twice
+        mwh = [1000.0 * m.month + (200 if i >= 12 else 0) for i, m in enumerate(months)]
+        out = snow_to_power.typical_month(pd.DataFrame({"month": months, "mwh": mwh}))
+        self.assertEqual(out.index.tolist(), [10, 11, 12, 1, 2, 3, 4, 5, 6, 7, 8, 9])
+        self.assertEqual(out["gwh"].round(6).tolist(), [m + 0.1 for m in out.index])
+        self.assertEqual(out["months"].tolist(), [2] * 12)
+
+    def test_the_sweep_slows_down_for_winter_and_spring(self):
+        t = snow_to_power.play_time
+        self.assertEqual(t(0), 0)
+        self.assertAlmostEqual(t(31), 0.8)  # October takes 0.8 seconds
+        self.assertAlmostEqual(t(61 + 15.5), 2.6)  # half of December takes 1 second
+        self.assertAlmostEqual(t(365), snow_to_power.YEAR)
+
+    def test_the_picture_rests_on_its_last_frame(self):
+        days = np.arange(365.0)
+        snow = pd.Series(150 * np.exp(-((days - 140) / 40) ** 2), index=snow_to_power.DAYS)
+        snow[snow < 0.5] = 0.0
+        flow = pd.Series(80 + 250 * np.exp(-((days - 200) / 25) ** 2), index=snow_to_power.DAYS)
+        hydro = pd.DataFrame({"gwh": [450.0, 440, 550, 490, 420, 650, 820, 790, 600, 630, 570, 530], "months": 10},
+                             index=snow_to_power.MONTHS)
+        self.assertEqual(snow_to_power.problems_with_the_words(snow, flow, hydro), [])
+        january = hydro.assign(gwh=hydro["gwh"].where(hydro.index != 1, 900.0))
+        self.assertEqual(snow_to_power.problems_with_the_words(snow, flow, january),
+                         ["April and May are no longer the two biggest months for hydropower"])
+
+        about = {"stations": 6, "river": "Uono", "gauge": "Horinouchi", "winters": (1989, 2025), "flow_years": (1989, 2023),
+                 "hydro_months": (pd.Timestamp("2016-04-01"), pd.Timestamp("2026-08-01")), "accessed": pd.Timestamp("2026-12-12")}
+        svg = snow_to_power.picture(snow, flow, hydro, snow_to_power.words_for(snow, flow, hydro, about))
+        root = ElementTree.fromstring(svg)
+        style = root.find("{http://www.w3.org/2000/svg}style").text
+        # Animations only for readers who haven't asked for less motion; each one has its keyframes.
+        self.assertIn("@media (prefers-reduced-motion:no-preference){", style)
+        moving = re.findall(r"\.(\w+)\{animation:(\w+) [\d.]+s linear (\d+)\}", style)
+        self.assertGreater(len(moving), 30)
+        for _, name, plays in moving:
+            self.assertIn(f"@keyframes {name}{{0%{{", style)
+            self.assertIn("100%{", style.split(f"@keyframes {name}{{")[1].split("}}")[0] + "}")
+            self.assertEqual(int(plays), snow_to_power.PLAYS - 1 if name == "fade" else snow_to_power.PLAYS)
+        # Without animation: no sweeping line, only the last caption, and every peak label.
+        for e in root.iter():
+            classes = (e.get("class") or "").split()
+            if {"sweep", "tab"} & set(classes) or any(re.fullmatch(r"caption\d", c) for c in classes):
+                self.assertEqual(e.get("opacity"), "0")
+            if "final" in classes or any(c.startswith("peak_") for c in classes):
+                self.assertIsNone(e.get("opacity"))
 
 
 if __name__ == "__main__":

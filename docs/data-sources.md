@@ -180,4 +180,14 @@ For example, a newer energy agency workbook for the current fiscal year, or a ne
 
 ## Terms of use
 
-JMA, the energy agency and e-Stat publish under the Japanese government's standard terms of use, which allow reuse with credit to the source. MLIT's database has its own usage notes (利用上の注意). Read each site's terms before making this repository public.
+JMA, the energy agency and e-Stat publish under the Japanese government's standard terms of use, which allow reuse with credit to the source.
+
+MLIT's database uses the Public Data License 1.0 (公共データ利用規約（第1.0版）, [the terms](https://www1.river.go.jp/pdf/WDBrules_20251210.pdf), read on 2026-12-16), which is compatible with CC BY 4.0:
+
+- Anyone may copy, share and adapt the data, commercially too, without asking.
+- A public use credits the source with the date the data was accessed, because MLIT updates its data after checking it. The terms' example: 出典：国土交通省 水文水質データベース（https://www1.river.go.jp/）（○年○月○日に参照）.
+- A processed version also says that it was processed and by whom, for example …を加工して作成, and mustn't look like MLIT's own, unprocessed data.
+- Plain numbers and simple charts aren't protected by copyright at all, so for them the credit is a courtesy.
+- The site's usage notes (利用上の注意) add that provisional values (暫定値) may contain errors, and ask users not to collect data regularly with tools.
+
+The animation at the top of the README credits MLIT this way, in English, with the download date of the Horinouchi file (2026-12-12). Before making this repository public, check that every chart credits its sources.

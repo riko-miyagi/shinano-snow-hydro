@@ -1,5 +1,5 @@
-# The automatic test run. After every push, GitHub runs the tests, the build and the snow
-# stripes on a fresh computer, and the repository's Actions tab shows whether they passed.
+# The automatic test run. After every push, GitHub runs the tests, the build, the snow stripes
+# and the animation on a fresh computer, and the repository's Actions tab shows whether they passed.
 name: Tests
 
 on:
@@ -27,3 +27,5 @@ jobs:
         run: python build.py
       - name: Draw the snow stripes
         run: python draw_stripes.py
+      - name: Draw the snow-to-power animation
+        run: python draw_snow_to_power.py
