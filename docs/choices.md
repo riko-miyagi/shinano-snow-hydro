@@ -36,6 +36,12 @@ The choices behind the results, where each one is set, and whether changing it c
 | The river for each prefecture | Horinouchi for Niigata, Tategahana for Nagano | `PREFECTURE_GAUGE` in notebook 03 | Yes, in notebook 03. Ojiya gives r = 0.53 for Niigata against Horinouchi's 0.59. Niigata's river link is the result that depends most on the choices. |
 | Pumped storage | Included, because table 2-(2) doesn't separate it | The energy agency's table | Can't be checked with this table. |
 
+## Prediction checks
+
+| Choice | Now | Set in | Checked with other choices? |
+|---|---|---|---|
+| Testing prediction | Leave one year out, fit a straight line to the rest, and compare its squared error with that of guessing their average. The winter index's station medians still use every year. | `leave_one_out` in `pipeline/compare.py`, run by `check_prediction.py` | No |
+
 ## The snow stripes
 
 These change only the picture at the top of the README, not any result.

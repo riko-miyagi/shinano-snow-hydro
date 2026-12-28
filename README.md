@@ -2,6 +2,10 @@
 
 Does winter snow in Japan's Shinano River basin (Nagano and Niigata) predict how much water its rivers carry in spring, and how much hydropower the region generates?
 
+**Short answer:** yes for spring river flow at the three Niigata gauges, no at Tategahana in Nagano, and only tentatively for hydropower.
+
+I snowboard in Japan, and the snow there piqued my curiosity. I found a way to link it to my energy work, which became this project.
+
 ![Snow stripes: one stripe for each winter from 1989 to 2025 at 10 weather stations in the Shinano River basin. Red means less snow than a typical winter, grey typical, blue more. Before 2015 most winters are grey or blue; since 2015, 8 of 11 are red and none is blue.](figures/snow_stripes.png)
 
 Each stripe is one winter. How to read it is in [the plain-language guide](docs/explained-simply.md#the-snow-stripes), and the numbers behind it are in [figures/snow_stripes.csv](figures/snow_stripes.csv).
@@ -14,9 +18,7 @@ A typical year, October to September: first the snow, then the river, then the p
 
 **New to all of this?** [docs/explained-simply.md](docs/explained-simply.md) explains the whole project from scratch: the place, the snow, the electricity, the data, the tools and the results, with no background needed.
 
-<!-- Write in your own words: why this question, and the decisions you make along the way. -->
-
-## Plan
+## The three stages
 
 1. **Snow.** Trends at 14 Japan Meteorological Agency (JMA) stations in the basin, from 23 m to 1,253 m above sea level, plus Hakuba just outside it. Done: see below.
 2. **River flow.** Does winter snow predict spring flow, and is the melt arriving earlier? Daily flow at four gauges of Japan's Ministry of Land, Infrastructure, Transport and Tourism (MLIT), from 1960 at the longest-running. Done: see below.
@@ -49,11 +51,13 @@ The details, every winter at every station and the tables behind the charts are 
 At four gauges, from Tategahana on the Nagano side to Ojiya on the main river in Niigata:
 
 - In Niigata, a winter's deepest snow predicts the next spring's river flow (March to May). At Horinouchi on the Uono River, r = 0.90 over 34 springs. It's 0.79 at Muikamachi, upstream, and 0.68 at Ojiya. The deepest snow predicts better than total snowfall, precipitation or temperature.
-- At Tategahana it doesn't (r = 0.10). Its weather stations sit far below the mountains that feed it, and large dams upstream store the melt.
+- At Tategahana it doesn't (r = 0.10). This is likely because its weather stations sit far below the mountains that feed it, and large dams upstream store the melt, though neither is tested here.
 - The melt may be coming a little earlier. At the three Niigata gauges, the day by which half of the January to June flow has passed (mid-April in a median year) moves 0.6 to 1.8 days earlier per decade, whichever months or missing-day limit are used, but it's rarely clear at p < 0.05.
 - The weather stations agree. Since 1989, the last day with snow on the ground has moved earlier at 11 of the 13 basin stations, by a median of 2.2 days per decade, though only Nagano's change is clear on its own. The exceptions are Koide and Sumon in the Uono valley.
 - Spring flow has no steady trend. Horinouchi's fell 2.7% per decade over 1960–2024 (p = 0.046), but not from 1981 on. Since 1989, total snowfall in the Uono valley has fallen but the deepest snow hasn't, and spring flow follows the deepest snow.
 - The choices behind these results hardly matter. With spring as April to June or March to June, or with 0 or 10 missing days allowed, the snow-to-flow correlation stays between 0.66 and 0.90 at the Niigata gauges.
+
+- As a test of prediction, each spring was left out in turn and predicted from a line fitted to the others. Against guessing the average spring, this cuts the squared error by 80% at Horinouchi, 58% at Muikamachi and 41% at Ojiya. At Tategahana it does slightly worse than the average.
 
 ![The melt's midpoint each year at four gauges](figures/melt_timing.png)
 
@@ -69,6 +73,8 @@ At four gauges, from Tategahana on the Nagano side to Ojiya on the main river in
 - Nagano's follows its river instead: r = 0.80 with Tategahana's spring flow over 8 springs (p = 0.02), but −0.13 with its snow.
 - Month by month, hydro generation rises and falls with the river, even compared with the same month in other years: r = 0.61 in Niigata (against Horinouchi) and 0.52 in Nagano (against Tategahana).
 - These hold with other months (April to June), other weather stations, or Ojiya instead of Horinouchi, except Niigata's link with its river, which ranges from 0.53 to 0.79 on 6 to 8 springs.
+- Leaving out one spring at a time, Niigata's r with snow stays between 0.66 and 0.82, but its r with the river ranges from 0.33 to 0.88. Predicting each left-out spring cuts the squared error by 38% for Niigata from its snow, and by only 17% to 23% from either prefecture's river. Nagano's snow does no better than the average.
+- Changes in generating capacity over these years haven't been checked.
 - Generation by prefecture starts in April 2016, so there are only 10 springs, and hydro includes pumped storage. Treat this stage as a first look.
 
 The details and the tables behind the charts are in [notebooks/03_rivers_and_hydropower.ipynb](notebooks/03_rivers_and_hydropower.ipynb).
@@ -79,10 +85,11 @@ The details and the tables behind the charts are in [notebooks/03_rivers_and_hyd
 python build.py                # check the raw files, then rebuild the database
 python draw_stripes.py         # redraw the snow stripes at the top of this page
 python draw_snow_to_power.py   # redraw the animation of a typical year below them
+python check_prediction.py     # leave-one-year-out checks for stages 2 and 3
 python -m unittest             # run the tests
 ```
 
-After every push, GitHub also runs all four on a fresh computer and shows on the repository's Actions tab whether they passed. The steps are in [.github/workflows/tests.yml](.github/workflows/tests.yml).
+After every push, GitHub also runs all five on a fresh computer and shows on the repository's Actions tab whether they passed. The steps are in [.github/workflows/tests.yml](.github/workflows/tests.yml).
 
 `build.py` reads the raw files in `data/raw/`, which are never edited:
 

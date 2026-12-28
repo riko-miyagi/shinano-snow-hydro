@@ -408,7 +408,7 @@ What it used:
 - **How do you know the results are right?** Four ways. The raw files are fingerprinted, so they can't have changed. Every file is checked before it's used. 42 tests check the maths against examples with known answers. And every result was worked out again with other choices.
 - **What was the hardest part?** Messy real-world data: a station change nobody had flagged, dates that don't exist, files with columns in different orders, and electricity figures with pumped storage mixed in.
 - **Why the deepest snow, not total snowfall?** It predicted best. It also makes sense: total snowfall counts snow that melted or packed down soon after it fell, while the deepest snow is closer to how much water is sitting on the ground, waiting to melt.
-- **Why doesn't it work in Nagano?** The weather stations there are in valleys far below the snowy mountains, and big dams store the meltwater and release it later.
+- **Why doesn't it work in Nagano?** Probably because the weather stations there are in valleys far below the snowy mountains, and big dams store the meltwater and release it later.
 - **What would come next?** Adding each new spring of electricity data as it's published, using MLIT's snow measurements higher up in the mountains, and looking at older electricity data (2004 to 2015), which lists pumped storage separately.
 
 ## 14. Words to know

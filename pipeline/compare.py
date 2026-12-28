@@ -43,3 +43,24 @@ def correlation(x, y, shuffles: int = SHUFFLES, seed: int = 1) -> tuple[float, f
     xc, yc = x - x.mean(), shuffled - shuffled.mean(axis=1, keepdims=True)
     rs = yc @ xc / np.sqrt((yc ** 2).sum(axis=1) * (xc ** 2).sum())
     return r, float((np.sum(np.abs(rs) >= abs(r) - 1e-12) + 1) / (shuffles + 1))
+
+
+def leave_one_out(x, y) -> float:
+    """Predict each y from a straight line fitted to the other pairs. Returns the predictions'
+    skill: 1 - (their squared error / that of guessing the other pairs' average). 1 is perfect,
+    and 0 or less is no better than the average."""
+    x, y = np.asarray(x, dtype=float), np.asarray(y, dtype=float)
+    line_error = mean_error = 0.0
+    for i in range(len(x)):
+        keep = np.arange(len(x)) != i
+        slope, intercept = np.polyfit(x[keep], y[keep], 1)
+        line_error += (y[i] - (intercept + slope * x[i])) ** 2
+        mean_error += (y[i] - y[keep].mean()) ** 2
+    return float(1 - line_error / mean_error)
+
+
+def drop_one_r(x, y) -> tuple[float, float]:
+    """The lowest and highest Pearson's r found by leaving out one pair at a time."""
+    x, y = np.asarray(x, dtype=float), np.asarray(y, dtype=float)
+    rs = [np.corrcoef(np.delete(x, i), np.delete(y, i))[0, 1] for i in range(len(x))]
+    return float(min(rs)), float(max(rs))
